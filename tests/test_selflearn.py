@@ -1,3 +1,4 @@
+import json
 import sys
 import tempfile
 import unittest
@@ -5,9 +6,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from selflearn.agent import Policy, attempt, candidates, context_of
-from selflearn.learner import evaluate, train
-from selflearn.tasks import generate, generate_hard
+from selflearn.agent import (Policy, attempt, candidates, context_of,
+                             features_of)
+from selflearn.learner import evaluate, select_active, train, uncertainty
+from selflearn.tasks import Task, generate, generate_hard
 
 
 class TestSelfLearn(unittest.TestCase):
@@ -78,6 +80,64 @@ class TestSelfLearn(unittest.TestCase):
         self.assertIn("var_swap", kinds)
         self.assertIn("negate_condition", kinds)
         self.assertTrue(any("+" in k for k in kinds))
+
+    def test_features_distinguish_program_shapes(self):
+        nested = ("def grade(score, attendance):\n"
+                  "    if not score >= 40:\n"
+                  "        if attendance >= 75:\n            return 2\n"
+                  "        return 1\n    return 0\n")
+        feats = features_of(nested)
+        self.assertIn("nested_if", feats)
+        self.assertIn("has_not", feats)
+        self.assertIn("multi_return", feats)
+        many = ("def total(price, qty, discount):\n"
+                "    subtotal = price * qty\n    tax = qty * 2\n"
+                "    return subtotal + tax - discount\n")
+        self.assertIn("many_vars", features_of(many))
+        plain = "def bill(qty):\n    price = 10\n    return qty * price + 2\n"
+        self.assertIn("plain", features_of(plain))
+
+    def test_candidate_location_features(self):
+        code = ("def f(n):\n    total = 0\n"
+                "    for i in range(1, n + 1):\n        total -= i\n"
+                "    return total\n")
+        by_kind = {}
+        for cand in candidates(code):
+            by_kind.setdefault(cand.kind, []).append(cand.features)
+        self.assertTrue(any("loc:in_range" in f
+                            for f in by_kind["const_plus1"]))
+        self.assertIn(("loc:augassign_Sub",), by_kind["aug_assign_swap"])
+        negated = ("def g(x):\n    if not x >= 5:\n        return 1\n"
+                   "    return 0\n")
+        negate_feats = [c.features for c in candidates(negated)
+                        if c.kind == "negate_condition"]
+        self.assertIn(("loc:condition_negated",), negate_feats)
+
+    def test_legacy_policy_migrates_to_feature_weights(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "policy.json"
+            path.write_text(json.dumps({
+                "generation": 4,
+                "scores": {"loop": {"const_plus1": 10.0}},
+                "history": []}))
+            policy = Policy(path)
+            self.assertEqual(policy.scores["ctx:loop"]["const_plus1"], 10.0)
+            self.assertEqual(policy.generation, 4)
+
+    def test_active_learning_picks_uncertain_tasks(self):
+        certain_code = "def f(x):\n    return x > 18\n"
+        unsure_code = "def g(a, b):\n    return a and b\n"
+        pool = [Task("certain", certain_code, [], "?"),
+                Task("unsure", unsure_code, [], "?")]
+        # Policy is sure about comparison programs, knows nothing else.
+        scores = {"ctx:compare": {"compare_flip": 10.0},
+                  "has_compare": {"compare_flip": 3.0}}
+        self.assertGreater(uncertainty(unsure_code, scores),
+                           uncertainty(certain_code, scores))
+        selected, stats = select_active(pool, 1, scores)
+        self.assertEqual(selected[0].name, "unsure")
+        self.assertEqual(stats["pool"], 2)
+        self.assertGreater(stats["mean_uncertainty_selected"], 0)
 
     def test_splits_are_disjoint(self):
         train_names = {t.name for t in generate("train", 40, seed=8)}
