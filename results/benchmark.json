@@ -1,0 +1,18 @@
+{
+  "heldout_tasks": 120,
+  "fresh_agent": {
+    "tasks": 120,
+    "solved": 100,
+    "success_rate": 0.8333,
+    "avg_tries": 3.18,
+    "budget": 6
+  },
+  "trained_agent": {
+    "tasks": 120,
+    "solved": 120,
+    "success_rate": 1.0,
+    "avg_tries": 1.86,
+    "budget": 6
+  },
+  "policy_generation": 3
+}
