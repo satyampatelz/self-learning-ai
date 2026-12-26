@@ -19,16 +19,16 @@
     "budget": 40,
     "fresh_agent": {
       "tasks": 90,
-      "solved": 66,
-      "success_rate": 0.7333,
-      "avg_tries": 17.08,
+      "solved": 81,
+      "success_rate": 0.9,
+      "avg_tries": 16.44,
       "budget": 40
     },
     "trained_agent": {
       "tasks": 90,
-      "solved": 85,
-      "success_rate": 0.9444,
-      "avg_tries": 11.18,
+      "solved": 87,
+      "success_rate": 0.9667,
+      "avg_tries": 11.27,
       "budget": 40
     }
   },

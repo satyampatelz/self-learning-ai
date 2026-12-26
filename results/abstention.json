@@ -1,0 +1,242 @@
+{
+  "default_min_confidence": 0.25,
+  "confidence_definition": "1 / (number of single fixes passing the shown checks); ambiguity, not a probability of correctness",
+  "validation": [
+    {
+      "split": "validation",
+      "seeds": [
+        7007,
+        7011,
+        7023,
+        7042,
+        7101
+      ],
+      "checks_shown": 1,
+      "tasks_with_passing_single": 1027,
+      "no_single_fix_passes_shown": 23,
+      "thresholds": {
+        "0.0": {
+          "coverage": 1027,
+          "of": 1027,
+          "wrong": 281,
+          "wrong_rate": 0.2736
+        },
+        "0.25": {
+          "coverage": 499,
+          "of": 1027,
+          "wrong": 26,
+          "wrong_rate": 0.0521
+        },
+        "0.34": {
+          "coverage": 296,
+          "of": 1027,
+          "wrong": 20,
+          "wrong_rate": 0.0676
+        },
+        "1.0": {
+          "coverage": 201,
+          "of": 1027,
+          "wrong": 5,
+          "wrong_rate": 0.0249
+        }
+      }
+    },
+    {
+      "split": "validation",
+      "seeds": [
+        7007,
+        7011,
+        7023,
+        7042,
+        7101
+      ],
+      "checks_shown": 2,
+      "tasks_with_passing_single": 958,
+      "no_single_fix_passes_shown": 92,
+      "thresholds": {
+        "0.0": {
+          "coverage": 958,
+          "of": 958,
+          "wrong": 58,
+          "wrong_rate": 0.0605
+        },
+        "0.25": {
+          "coverage": 938,
+          "of": 958,
+          "wrong": 38,
+          "wrong_rate": 0.0405
+        },
+        "0.34": {
+          "coverage": 557,
+          "of": 958,
+          "wrong": 27,
+          "wrong_rate": 0.0485
+        },
+        "1.0": {
+          "coverage": 528,
+          "of": 958,
+          "wrong": 20,
+          "wrong_rate": 0.0379
+        }
+      }
+    },
+    {
+      "split": "validation",
+      "seeds": [
+        7007,
+        7011,
+        7023,
+        7042,
+        7101
+      ],
+      "checks_shown": 5,
+      "tasks_with_passing_single": 900,
+      "no_single_fix_passes_shown": 150,
+      "thresholds": {
+        "0.0": {
+          "coverage": 900,
+          "of": 900,
+          "wrong": 0,
+          "wrong_rate": 0.0
+        },
+        "0.25": {
+          "coverage": 900,
+          "of": 900,
+          "wrong": 0,
+          "wrong_rate": 0.0
+        },
+        "0.34": {
+          "coverage": 750,
+          "of": 900,
+          "wrong": 0,
+          "wrong_rate": 0.0
+        },
+        "1.0": {
+          "coverage": 728,
+          "of": 900,
+          "wrong": 0,
+          "wrong_rate": 0.0
+        }
+      }
+    }
+  ],
+  "heldout": [
+    {
+      "split": "heldout",
+      "seeds": [
+        7,
+        11,
+        23,
+        42,
+        101
+      ],
+      "checks_shown": 1,
+      "tasks_with_passing_single": 1031,
+      "no_single_fix_passes_shown": 19,
+      "thresholds": {
+        "0.0": {
+          "coverage": 1031,
+          "of": 1031,
+          "wrong": 288,
+          "wrong_rate": 0.2793
+        },
+        "0.25": {
+          "coverage": 492,
+          "of": 1031,
+          "wrong": 33,
+          "wrong_rate": 0.0671
+        },
+        "0.34": {
+          "coverage": 281,
+          "of": 1031,
+          "wrong": 19,
+          "wrong_rate": 0.0676
+        },
+        "1.0": {
+          "coverage": 192,
+          "of": 1031,
+          "wrong": 5,
+          "wrong_rate": 0.026
+        }
+      }
+    },
+    {
+      "split": "heldout",
+      "seeds": [
+        7,
+        11,
+        23,
+        42,
+        101
+      ],
+      "checks_shown": 2,
+      "tasks_with_passing_single": 967,
+      "no_single_fix_passes_shown": 83,
+      "thresholds": {
+        "0.0": {
+          "coverage": 967,
+          "of": 967,
+          "wrong": 67,
+          "wrong_rate": 0.0693
+        },
+        "0.25": {
+          "coverage": 953,
+          "of": 967,
+          "wrong": 53,
+          "wrong_rate": 0.0556
+        },
+        "0.34": {
+          "coverage": 562,
+          "of": 967,
+          "wrong": 36,
+          "wrong_rate": 0.0641
+        },
+        "1.0": {
+          "coverage": 530,
+          "of": 967,
+          "wrong": 27,
+          "wrong_rate": 0.0509
+        }
+      }
+    },
+    {
+      "split": "heldout",
+      "seeds": [
+        7,
+        11,
+        23,
+        42,
+        101
+      ],
+      "checks_shown": 5,
+      "tasks_with_passing_single": 900,
+      "no_single_fix_passes_shown": 150,
+      "thresholds": {
+        "0.0": {
+          "coverage": 900,
+          "of": 900,
+          "wrong": 0,
+          "wrong_rate": 0.0
+        },
+        "0.25": {
+          "coverage": 900,
+          "of": 900,
+          "wrong": 0,
+          "wrong_rate": 0.0
+        },
+        "0.34": {
+          "coverage": 750,
+          "of": 900,
+          "wrong": 0,
+          "wrong_rate": 0.0
+        },
+        "1.0": {
+          "coverage": 727,
+          "of": 900,
+          "wrong": 0,
+          "wrong_rate": 0.0
+        }
+      }
+    }
+  ]
+}

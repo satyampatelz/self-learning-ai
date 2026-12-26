@@ -1,0 +1,256 @@
+{
+  "seeds": [
+    7,
+    11,
+    23,
+    42,
+    101
+  ],
+  "policy_generation": 7,
+  "per_bug_kind": {
+    "arith_swap": {
+      "tasks": 150,
+      "solved": 150,
+      "avg_tries": 1.0
+    },
+    "arith_swap+compare_flip": {
+      "tasks": 40,
+      "solved": 40,
+      "avg_tries": 11.0
+    },
+    "bool_swap": {
+      "tasks": 150,
+      "solved": 150,
+      "avg_tries": 3.0
+    },
+    "bool_swap+compare_flip": {
+      "tasks": 40,
+      "solved": 40,
+      "avg_tries": 13.85
+    },
+    "compare_flip": {
+      "tasks": 150,
+      "solved": 150,
+      "avg_tries": 1.0
+    },
+    "const_minus1": {
+      "tasks": 150,
+      "solved": 150,
+      "avg_tries": 2.59
+    },
+    "const_minus1+aug_assign_swap": {
+      "tasks": 35,
+      "solved": 35,
+      "avg_tries": 20.86
+    },
+    "negate_condition": {
+      "tasks": 150,
+      "solved": 150,
+      "avg_tries": 1.0
+    },
+    "var_swap": {
+      "tasks": 150,
+      "solved": 150,
+      "avg_tries": 17.23
+    },
+    "var_swap+compare_flip": {
+      "tasks": 35,
+      "solved": 14,
+      "avg_tries": 28.4
+    }
+  },
+  "failure_reasons": {
+    "needs_two_fixes_pair_not_found": 21
+  },
+  "failures": [
+    {
+      "name": "final_z97",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z118",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z109",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z86",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z102",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z85",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z89",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z102",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z98",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z76",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z85",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z96",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z101",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z115",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z87",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z104",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z87",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z80",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z92",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z100",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    },
+    {
+      "name": "final_z78",
+      "bug_kind": "var_swap+compare_flip",
+      "budget": 40,
+      "candidates": 24,
+      "winning_single_rank": null,
+      "best_single_partial": "4/5",
+      "reason": "needs_two_fixes_pair_not_found"
+    }
+  ]
+}

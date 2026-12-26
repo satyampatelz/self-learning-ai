@@ -1,0 +1,342 @@
+{
+  "seeds": [
+    7,
+    11,
+    23,
+    42,
+    101
+  ],
+  "policy_generation": 7,
+  "cleaning_generation": 3,
+  "per_seed": {
+    "7": {
+      "easy": {
+        "fresh": {
+          "tasks": 120,
+          "solved": 101,
+          "success_rate": 0.8417,
+          "avg_tries": 3.19,
+          "budget": 6
+        },
+        "trained": {
+          "tasks": 120,
+          "solved": 120,
+          "success_rate": 1.0,
+          "avg_tries": 1.98,
+          "budget": 6
+        }
+      },
+      "hard": {
+        "fresh": {
+          "tasks": 90,
+          "solved": 81,
+          "success_rate": 0.9,
+          "avg_tries": 16.44,
+          "budget": 40
+        },
+        "trained": {
+          "tasks": 90,
+          "solved": 87,
+          "success_rate": 0.9667,
+          "avg_tries": 11.27,
+          "budget": 40
+        }
+      },
+      "cleaning": {
+        "fresh": {
+          "tasks": 128,
+          "solved": 64,
+          "success_rate": 0.5,
+          "avg_tries": 23.06,
+          "false_rules": 0,
+          "budget": 30
+        },
+        "trained": {
+          "tasks": 128,
+          "solved": 128,
+          "success_rate": 1.0,
+          "avg_tries": 3.44,
+          "false_rules": 0,
+          "budget": 30
+        }
+      }
+    },
+    "11": {
+      "easy": {
+        "fresh": {
+          "tasks": 120,
+          "solved": 100,
+          "success_rate": 0.8333,
+          "avg_tries": 3.19,
+          "budget": 6
+        },
+        "trained": {
+          "tasks": 120,
+          "solved": 120,
+          "success_rate": 1.0,
+          "avg_tries": 1.93,
+          "budget": 6
+        }
+      },
+      "hard": {
+        "fresh": {
+          "tasks": 90,
+          "solved": 77,
+          "success_rate": 0.8556,
+          "avg_tries": 17.02,
+          "budget": 40
+        },
+        "trained": {
+          "tasks": 90,
+          "solved": 87,
+          "success_rate": 0.9667,
+          "avg_tries": 10.54,
+          "budget": 40
+        }
+      },
+      "cleaning": {
+        "fresh": {
+          "tasks": 128,
+          "solved": 64,
+          "success_rate": 0.5,
+          "avg_tries": 23.06,
+          "false_rules": 0,
+          "budget": 30
+        },
+        "trained": {
+          "tasks": 128,
+          "solved": 128,
+          "success_rate": 1.0,
+          "avg_tries": 3.44,
+          "false_rules": 0,
+          "budget": 30
+        }
+      }
+    },
+    "23": {
+      "easy": {
+        "fresh": {
+          "tasks": 120,
+          "solved": 96,
+          "success_rate": 0.8,
+          "avg_tries": 3.31,
+          "budget": 6
+        },
+        "trained": {
+          "tasks": 120,
+          "solved": 120,
+          "success_rate": 1.0,
+          "avg_tries": 1.76,
+          "budget": 6
+        }
+      },
+      "hard": {
+        "fresh": {
+          "tasks": 90,
+          "solved": 78,
+          "success_rate": 0.8667,
+          "avg_tries": 17.82,
+          "budget": 40
+        },
+        "trained": {
+          "tasks": 90,
+          "solved": 85,
+          "success_rate": 0.9444,
+          "avg_tries": 13.26,
+          "budget": 40
+        }
+      },
+      "cleaning": {
+        "fresh": {
+          "tasks": 128,
+          "solved": 64,
+          "success_rate": 0.5,
+          "avg_tries": 23.06,
+          "false_rules": 0,
+          "budget": 30
+        },
+        "trained": {
+          "tasks": 128,
+          "solved": 128,
+          "success_rate": 1.0,
+          "avg_tries": 3.44,
+          "false_rules": 0,
+          "budget": 30
+        }
+      }
+    },
+    "42": {
+      "easy": {
+        "fresh": {
+          "tasks": 120,
+          "solved": 99,
+          "success_rate": 0.825,
+          "avg_tries": 3.26,
+          "budget": 6
+        },
+        "trained": {
+          "tasks": 120,
+          "solved": 120,
+          "success_rate": 1.0,
+          "avg_tries": 1.88,
+          "budget": 6
+        }
+      },
+      "hard": {
+        "fresh": {
+          "tasks": 90,
+          "solved": 78,
+          "success_rate": 0.8667,
+          "avg_tries": 18.6,
+          "budget": 40
+        },
+        "trained": {
+          "tasks": 90,
+          "solved": 86,
+          "success_rate": 0.9556,
+          "avg_tries": 12.71,
+          "budget": 40
+        }
+      },
+      "cleaning": {
+        "fresh": {
+          "tasks": 128,
+          "solved": 64,
+          "success_rate": 0.5,
+          "avg_tries": 23.06,
+          "false_rules": 0,
+          "budget": 30
+        },
+        "trained": {
+          "tasks": 128,
+          "solved": 128,
+          "success_rate": 1.0,
+          "avg_tries": 3.44,
+          "false_rules": 0,
+          "budget": 30
+        }
+      }
+    },
+    "101": {
+      "easy": {
+        "fresh": {
+          "tasks": 120,
+          "solved": 100,
+          "success_rate": 0.8333,
+          "avg_tries": 3.16,
+          "budget": 6
+        },
+        "trained": {
+          "tasks": 120,
+          "solved": 120,
+          "success_rate": 1.0,
+          "avg_tries": 1.93,
+          "budget": 6
+        }
+      },
+      "hard": {
+        "fresh": {
+          "tasks": 90,
+          "solved": 81,
+          "success_rate": 0.9,
+          "avg_tries": 16.1,
+          "budget": 40
+        },
+        "trained": {
+          "tasks": 90,
+          "solved": 84,
+          "success_rate": 0.9333,
+          "avg_tries": 12.81,
+          "budget": 40
+        }
+      },
+      "cleaning": {
+        "fresh": {
+          "tasks": 128,
+          "solved": 64,
+          "success_rate": 0.5,
+          "avg_tries": 23.06,
+          "false_rules": 0,
+          "budget": 30
+        },
+        "trained": {
+          "tasks": 128,
+          "solved": 128,
+          "success_rate": 1.0,
+          "avg_tries": 3.44,
+          "false_rules": 0,
+          "budget": 30
+        }
+      }
+    }
+  },
+  "summary": {
+    "easy": {
+      "fresh": {
+        "tasks_per_seed": 120,
+        "seeds": 5,
+        "solved_mean": 99.2,
+        "solved_min": 96,
+        "solved_max": 101,
+        "solved_total": 496,
+        "tasks_total": 600,
+        "avg_tries_mean": 3.22
+      },
+      "trained": {
+        "tasks_per_seed": 120,
+        "seeds": 5,
+        "solved_mean": 120,
+        "solved_min": 120,
+        "solved_max": 120,
+        "solved_total": 600,
+        "tasks_total": 600,
+        "avg_tries_mean": 1.9
+      }
+    },
+    "hard": {
+      "fresh": {
+        "tasks_per_seed": 90,
+        "seeds": 5,
+        "solved_mean": 79,
+        "solved_min": 77,
+        "solved_max": 81,
+        "solved_total": 395,
+        "tasks_total": 450,
+        "avg_tries_mean": 17.2
+      },
+      "trained": {
+        "tasks_per_seed": 90,
+        "seeds": 5,
+        "solved_mean": 85.8,
+        "solved_min": 84,
+        "solved_max": 87,
+        "solved_total": 429,
+        "tasks_total": 450,
+        "avg_tries_mean": 12.12
+      }
+    },
+    "cleaning": {
+      "fresh": {
+        "tasks_per_seed": 128,
+        "seeds": 5,
+        "solved_mean": 64,
+        "solved_min": 64,
+        "solved_max": 64,
+        "solved_total": 320,
+        "tasks_total": 640,
+        "avg_tries_mean": 23.06
+      },
+      "trained": {
+        "tasks_per_seed": 128,
+        "seeds": 5,
+        "solved_mean": 128,
+        "solved_min": 128,
+        "solved_max": 128,
+        "solved_total": 640,
+        "tasks_total": 640,
+        "avg_tries_mean": 3.44
+      }
+    }
+  },
+  "notes": "Cleaning is seed-invariant: example features per family do not change with the seed, so policy ranking and tries per family do not either."
+}
