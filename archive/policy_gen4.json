@@ -1,0 +1,52 @@
+{
+  "generation": 4,
+  "scores": {
+    "compare": {
+      "arith_swap": 6.95,
+      "compare_flip": 9.85,
+      "negate_condition": 10.0,
+      "const_minus1": -1.35,
+      "const_plus1": -1.35,
+      "var_swap": 4.8
+    },
+    "bool": {
+      "compare_flip": 7.85,
+      "bool_swap": 10.0,
+      "const_minus1": -1.35,
+      "const_plus1": -1.35,
+      "arith_swap": 1.0,
+      "var_swap": -1.2
+    },
+    "loop": {
+      "return_swap_var": -0.3,
+      "aug_assign_swap": -0.15,
+      "const_minus1": 9.85,
+      "const_plus1": 10.0,
+      "arith_swap": -0.3
+    },
+    "arith": {
+      "const_minus1": -0.15,
+      "const_plus1": -0.15,
+      "arith_swap": 8.65,
+      "var_swap": 10.0
+    }
+  },
+  "validation": {
+    "easy": {
+      "tasks": 60,
+      "solved": 60,
+      "success_rate": 1.0,
+      "avg_tries": 2.33,
+      "budget": 6
+    },
+    "hard": {
+      "tasks": 60,
+      "solved": 47,
+      "success_rate": 0.7833,
+      "avg_tries": 15.25,
+      "budget": 40
+    },
+    "solved": 107,
+    "tasks": 120
+  }
+}
