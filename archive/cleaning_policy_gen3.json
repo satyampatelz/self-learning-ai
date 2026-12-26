@@ -1,0 +1,260 @@
+{
+  "format": "feature-v2",
+  "generation": 3,
+  "scores": {
+    "bias": {
+      "upper": 3.0,
+      "remove_spaces": 3.0,
+      "lower": 3.0,
+      "spaces_to_underscore": 3.0,
+      "collapse_spaces": 3.0,
+      "title": 3.0,
+      "percent_to_fraction": 3.0,
+      "initials": 3.0,
+      "reverse_words": 3.0,
+      "capitalize_first": 3.0,
+      "remove_digits": 3.0,
+      "date_dmy_to_iso": 3.0,
+      "bool_to_true_false": 3.0,
+      "last10_digits": 3.0,
+      "strip_leading_zeros": 3.0,
+      "remove_punct": 3.0,
+      "spaces_to_hyphen": 3.0,
+      "strip": 3.0,
+      "strip_currency": 3.0,
+      "prepend_hash": 3.0
+    },
+    "change:shrinks": {
+      "upper": 3.0,
+      "remove_spaces": 3.0,
+      "collapse_spaces": 3.0,
+      "title": 3.0,
+      "initials": 3.0,
+      "lower": 3.0,
+      "capitalize_first": 3.0,
+      "remove_digits": 3.0,
+      "last10_digits": 3.0,
+      "strip_leading_zeros": 3.0,
+      "remove_punct": 3.0,
+      "spaces_to_hyphen": 3.0,
+      "strip_currency": 3.0
+    },
+    "in:all_lower": {
+      "upper": 3.0,
+      "remove_spaces": 3.0,
+      "initials": 3.0,
+      "title": 3.0,
+      "reverse_words": 3.0,
+      "remove_digits": 3.0,
+      "bool_to_true_false": 3.0
+    },
+    "in:edge_space": {
+      "upper": 3.0,
+      "remove_spaces": 3.0,
+      "lower": 3.0,
+      "spaces_to_underscore": 3.0,
+      "collapse_spaces": 3.0,
+      "title": 3.0,
+      "percent_to_fraction": 3.0,
+      "date_dmy_to_iso": 3.0,
+      "bool_to_true_false": 3.0,
+      "strip_leading_zeros": 3.0,
+      "strip": 3.0,
+      "strip_currency": 3.0
+    },
+    "in:has_digit": {
+      "upper": 3.0,
+      "remove_spaces": 3.0,
+      "percent_to_fraction": 3.0,
+      "title": 3.0,
+      "remove_digits": 3.0,
+      "date_dmy_to_iso": 3.0,
+      "last10_digits": 3.0,
+      "strip_leading_zeros": 3.0,
+      "lower": 3.0,
+      "remove_punct": 3.0,
+      "spaces_to_hyphen": 3.0,
+      "strip_currency": 3.0
+    },
+    "in:words_2": {
+      "upper": 3.0,
+      "remove_spaces": 3.0,
+      "lower": 3.0,
+      "spaces_to_underscore": 3.0,
+      "collapse_spaces": 3.0,
+      "title": 3.0,
+      "initials": 3.0,
+      "reverse_words": 3.0,
+      "remove_digits": 3.0,
+      "last10_digits": 3.0,
+      "prepend_hash": 3.0
+    },
+    "out:all_upper": {
+      "upper": 3.0,
+      "remove_spaces": 3.0,
+      "initials": 3.0
+    },
+    "out:words_1": {
+      "upper": 3.0,
+      "remove_spaces": 3.0,
+      "lower": 3.0,
+      "spaces_to_underscore": 3.0,
+      "percent_to_fraction": 3.0,
+      "date_dmy_to_iso": 3.0,
+      "bool_to_true_false": 3.0,
+      "last10_digits": 3.0,
+      "strip_leading_zeros": 3.0,
+      "remove_punct": 3.0,
+      "spaces_to_hyphen": 3.0,
+      "strip": 3.0,
+      "strip_currency": 3.0,
+      "prepend_hash": 3.0
+    },
+    "in:mixed_case": {
+      "lower": 3.0,
+      "spaces_to_underscore": 3.0,
+      "collapse_spaces": 3.0,
+      "title": 3.0,
+      "capitalize_first": 3.0,
+      "bool_to_true_false": 3.0,
+      "remove_punct": 3.0,
+      "spaces_to_hyphen": 3.0,
+      "strip": 3.0,
+      "remove_spaces": 3.0,
+      "prepend_hash": 3.0
+    },
+    "out:all_lower": {
+      "lower": 3.0,
+      "spaces_to_underscore": 3.0,
+      "bool_to_true_false": 3.0,
+      "remove_punct": 3.0,
+      "spaces_to_hyphen": 3.0,
+      "strip": 3.0,
+      "remove_spaces": 3.0,
+      "prepend_hash": 3.0
+    },
+    "out:has_underscore": {
+      "lower": 3.0,
+      "spaces_to_underscore": 3.0
+    },
+    "in:multi_space": {
+      "collapse_spaces": 3.0,
+      "title": 3.0,
+      "lower": 3.0,
+      "capitalize_first": 3.0
+    },
+    "out:title_case": {
+      "collapse_spaces": 3.0,
+      "title": 3.0,
+      "reverse_words": 3.0,
+      "remove_digits": 3.0
+    },
+    "out:words_2": {
+      "collapse_spaces": 3.0,
+      "title": 3.0,
+      "initials": 3.0,
+      "reverse_words": 3.0,
+      "remove_digits": 3.0
+    },
+    "in:has_percent": {
+      "percent_to_fraction": 3.0
+    },
+    "in:words_1": {
+      "percent_to_fraction": 3.0,
+      "date_dmy_to_iso": 3.0,
+      "bool_to_true_false": 3.0,
+      "last10_digits": 3.0,
+      "strip_leading_zeros": 3.0,
+      "strip": 3.0,
+      "lower": 3.0,
+      "strip_currency": 3.0
+    },
+    "out:decimal": {
+      "percent_to_fraction": 3.0,
+      "strip_currency": 3.0
+    },
+    "out:initials": {
+      "initials": 3.0
+    },
+    "in:words_3": {
+      "collapse_spaces": 3.0,
+      "lower": 3.0,
+      "capitalize_first": 3.0,
+      "remove_punct": 3.0,
+      "spaces_to_hyphen": 3.0
+    },
+    "out:words_3": {
+      "collapse_spaces": 3.0,
+      "lower": 3.0,
+      "capitalize_first": 3.0
+    },
+    "in:date_like": {
+      "date_dmy_to_iso": 3.0
+    },
+    "out:has_hyphen": {
+      "date_dmy_to_iso": 3.0,
+      "lower": 3.0,
+      "remove_punct": 3.0,
+      "spaces_to_hyphen": 3.0
+    },
+    "out:iso_date": {
+      "date_dmy_to_iso": 3.0
+    },
+    "in:bool_word": {
+      "bool_to_true_false": 3.0
+    },
+    "out:bool": {
+      "bool_to_true_false": 3.0
+    },
+    "in:has_hyphen": {
+      "last10_digits": 3.0
+    },
+    "in:has_plus": {
+      "last10_digits": 3.0
+    },
+    "in:leading_zero": {
+      "last10_digits": 3.0,
+      "strip_leading_zeros": 3.0
+    },
+    "in:many_digits": {
+      "last10_digits": 3.0
+    },
+    "out:all_digits": {
+      "last10_digits": 3.0,
+      "strip_leading_zeros": 3.0
+    },
+    "in:has_punct": {
+      "lower": 3.0,
+      "remove_punct": 3.0,
+      "spaces_to_hyphen": 3.0,
+      "strip_currency": 3.0
+    },
+    "in:has_at": {
+      "strip": 3.0,
+      "lower": 3.0
+    },
+    "out:has_at": {
+      "strip": 3.0,
+      "lower": 3.0
+    },
+    "in:all_upper": {
+      "bool_to_true_false": 3.0
+    },
+    "in:has_currency": {
+      "strip_currency": 3.0
+    },
+    "out:starts_hash": {
+      "lower": 3.0,
+      "remove_spaces": 3.0,
+      "prepend_hash": 3.0
+    }
+  },
+  "validation": {
+    "tasks": 96,
+    "solved": 96,
+    "success_rate": 1.0,
+    "avg_tries": 3.44,
+    "false_rules": 0,
+    "budget": 30
+  }
+}

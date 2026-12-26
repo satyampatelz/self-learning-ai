@@ -1,0 +1,260 @@
+{
+  "format": "feature-v2",
+  "generation": 1,
+  "scores": {
+    "bias": {
+      "upper": 2.8288,
+      "remove_spaces": 3.0,
+      "lower": 3.0,
+      "spaces_to_underscore": 3.0,
+      "collapse_spaces": 3.0,
+      "title": 3.0,
+      "percent_to_fraction": 3.0,
+      "initials": 3.0,
+      "reverse_words": 3.0,
+      "capitalize_first": 3.0,
+      "remove_digits": 3.0,
+      "date_dmy_to_iso": 2.8288,
+      "bool_to_true_false": 2.6493,
+      "last10_digits": 2.4879,
+      "strip_leading_zeros": 2.8288,
+      "remove_punct": 2.6664,
+      "spaces_to_hyphen": 2.6664,
+      "strip": 2.8288,
+      "strip_currency": 2.6664,
+      "prepend_hash": 3.0
+    },
+    "change:shrinks": {
+      "upper": 2.8288,
+      "remove_spaces": 2.8288,
+      "collapse_spaces": 3.0,
+      "title": 3.0,
+      "initials": 3.0,
+      "lower": 3.0,
+      "capitalize_first": 3.0,
+      "remove_digits": 3.0,
+      "last10_digits": 2.4879,
+      "strip_leading_zeros": 2.8288,
+      "remove_punct": 2.6664,
+      "spaces_to_hyphen": 2.6664,
+      "strip_currency": 2.6664
+    },
+    "in:all_lower": {
+      "upper": 2.8288,
+      "remove_spaces": 2.8288,
+      "initials": 3.0,
+      "title": 3.0,
+      "reverse_words": 3.0,
+      "remove_digits": 3.0,
+      "bool_to_true_false": 2.6493
+    },
+    "in:edge_space": {
+      "upper": 2.8288,
+      "remove_spaces": 2.8288,
+      "lower": 3.0,
+      "spaces_to_underscore": 3.0,
+      "collapse_spaces": 2.8288,
+      "title": 2.8288,
+      "percent_to_fraction": 3.0,
+      "date_dmy_to_iso": 2.8288,
+      "bool_to_true_false": 2.6493,
+      "strip_leading_zeros": 2.8288,
+      "strip": 2.8288,
+      "strip_currency": 2.6664
+    },
+    "in:has_digit": {
+      "upper": 2.8288,
+      "remove_spaces": 2.8288,
+      "percent_to_fraction": 3.0,
+      "title": 3.0,
+      "remove_digits": 3.0,
+      "date_dmy_to_iso": 2.8288,
+      "last10_digits": 2.4879,
+      "strip_leading_zeros": 2.8288,
+      "lower": 2.6664,
+      "remove_punct": 2.6664,
+      "spaces_to_hyphen": 2.6664,
+      "strip_currency": 2.6664
+    },
+    "in:words_2": {
+      "upper": 2.8288,
+      "remove_spaces": 3.0,
+      "lower": 3.0,
+      "spaces_to_underscore": 3.0,
+      "collapse_spaces": 2.8288,
+      "title": 3.0,
+      "initials": 3.0,
+      "reverse_words": 3.0,
+      "remove_digits": 3.0,
+      "last10_digits": 2.1546,
+      "prepend_hash": 3.0
+    },
+    "out:all_upper": {
+      "upper": 2.8288,
+      "remove_spaces": 2.8288,
+      "initials": 3.0
+    },
+    "out:words_1": {
+      "upper": 2.8288,
+      "remove_spaces": 3.0,
+      "lower": 3.0,
+      "spaces_to_underscore": 3.0,
+      "percent_to_fraction": 3.0,
+      "date_dmy_to_iso": 2.8288,
+      "bool_to_true_false": 2.6493,
+      "last10_digits": 2.4879,
+      "strip_leading_zeros": 2.8288,
+      "remove_punct": 2.6664,
+      "spaces_to_hyphen": 2.6664,
+      "strip": 2.8288,
+      "strip_currency": 2.6664,
+      "prepend_hash": 3.0
+    },
+    "in:mixed_case": {
+      "lower": 3.0,
+      "spaces_to_underscore": 3.0,
+      "collapse_spaces": 3.0,
+      "title": 2.8288,
+      "capitalize_first": 3.0,
+      "bool_to_true_false": 1.6494,
+      "remove_punct": 2.6664,
+      "spaces_to_hyphen": 2.6664,
+      "strip": 2.8288,
+      "remove_spaces": 3.0,
+      "prepend_hash": 3.0
+    },
+    "out:all_lower": {
+      "lower": 3.0,
+      "spaces_to_underscore": 3.0,
+      "bool_to_true_false": 2.6493,
+      "remove_punct": 2.6664,
+      "spaces_to_hyphen": 2.6664,
+      "strip": 2.8288,
+      "remove_spaces": 3.0,
+      "prepend_hash": 3.0
+    },
+    "out:has_underscore": {
+      "lower": 3.0,
+      "spaces_to_underscore": 3.0
+    },
+    "in:multi_space": {
+      "collapse_spaces": 3.0,
+      "title": 2.8288,
+      "lower": 3.0,
+      "capitalize_first": 3.0
+    },
+    "out:title_case": {
+      "collapse_spaces": 2.8288,
+      "title": 3.0,
+      "reverse_words": 3.0,
+      "remove_digits": 3.0
+    },
+    "out:words_2": {
+      "collapse_spaces": 2.8288,
+      "title": 3.0,
+      "initials": 3.0,
+      "reverse_words": 3.0,
+      "remove_digits": 3.0
+    },
+    "in:has_percent": {
+      "percent_to_fraction": 3.0
+    },
+    "in:words_1": {
+      "percent_to_fraction": 3.0,
+      "date_dmy_to_iso": 2.8288,
+      "bool_to_true_false": 2.6493,
+      "last10_digits": 2.4879,
+      "strip_leading_zeros": 2.8288,
+      "strip": 2.8288,
+      "lower": 2.8288,
+      "strip_currency": 2.6664
+    },
+    "out:decimal": {
+      "percent_to_fraction": 3.0,
+      "strip_currency": 2.6664
+    },
+    "out:initials": {
+      "initials": 3.0
+    },
+    "in:words_3": {
+      "collapse_spaces": 3.0,
+      "lower": 3.0,
+      "capitalize_first": 3.0,
+      "remove_punct": 2.6664,
+      "spaces_to_hyphen": 2.6664
+    },
+    "out:words_3": {
+      "collapse_spaces": 3.0,
+      "lower": 3.0,
+      "capitalize_first": 3.0
+    },
+    "in:date_like": {
+      "date_dmy_to_iso": 2.8288
+    },
+    "out:has_hyphen": {
+      "date_dmy_to_iso": 2.8288,
+      "lower": 2.6664,
+      "remove_punct": 2.6664,
+      "spaces_to_hyphen": 2.6664
+    },
+    "out:iso_date": {
+      "date_dmy_to_iso": 2.8288
+    },
+    "in:bool_word": {
+      "bool_to_true_false": 2.6493
+    },
+    "out:bool": {
+      "bool_to_true_false": 2.6493
+    },
+    "in:has_hyphen": {
+      "last10_digits": 2.1546
+    },
+    "in:has_plus": {
+      "last10_digits": 2.4879
+    },
+    "in:leading_zero": {
+      "last10_digits": 1.5393,
+      "strip_leading_zeros": 2.8288
+    },
+    "in:many_digits": {
+      "last10_digits": 2.4879
+    },
+    "out:all_digits": {
+      "last10_digits": 2.4879,
+      "strip_leading_zeros": 2.8288
+    },
+    "in:has_punct": {
+      "lower": 2.6664,
+      "remove_punct": 2.6664,
+      "spaces_to_hyphen": 2.6664,
+      "strip_currency": 2.6664
+    },
+    "in:has_at": {
+      "strip": 2.8288,
+      "lower": 2.8288
+    },
+    "out:has_at": {
+      "strip": 2.8288,
+      "lower": 2.8288
+    },
+    "in:all_upper": {
+      "bool_to_true_false": 1.3161
+    },
+    "in:has_currency": {
+      "strip_currency": 2.6664
+    },
+    "out:starts_hash": {
+      "lower": 3.0,
+      "remove_spaces": 3.0,
+      "prepend_hash": 3.0
+    }
+  },
+  "validation": {
+    "tasks": 96,
+    "solved": 94,
+    "success_rate": 0.9792,
+    "avg_tries": 3.0,
+    "false_rules": 2,
+    "budget": 30
+  }
+}
