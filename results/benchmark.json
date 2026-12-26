@@ -2,17 +2,35 @@
   "heldout_tasks": 120,
   "fresh_agent": {
     "tasks": 120,
-    "solved": 100,
-    "success_rate": 0.8333,
-    "avg_tries": 3.18,
+    "solved": 101,
+    "success_rate": 0.8417,
+    "avg_tries": 3.19,
     "budget": 6
   },
   "trained_agent": {
     "tasks": 120,
     "solved": 120,
     "success_rate": 1.0,
-    "avg_tries": 1.86,
+    "avg_tries": 2.36,
     "budget": 6
   },
-  "policy_generation": 3
+  "hard": {
+    "heldout_tasks": 90,
+    "budget": 40,
+    "fresh_agent": {
+      "tasks": 90,
+      "solved": 66,
+      "success_rate": 0.7333,
+      "avg_tries": 17.08,
+      "budget": 40
+    },
+    "trained_agent": {
+      "tasks": 90,
+      "solved": 78,
+      "success_rate": 0.8667,
+      "avg_tries": 13.83,
+      "budget": 40
+    }
+  },
+  "policy_generation": 4
 }
