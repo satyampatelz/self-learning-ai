@@ -570,6 +570,18 @@ class Policy:
                     seen_failed.add((kind, feat))
                     self._update(feat, kind, -0.08)
 
+    def penalize(self, features, kinds, amount: float = 0.3) -> None:
+        """Penalise kinds that looked right but were wrong -- e.g. a
+        cleaning pipeline that fit the examples yet failed on unseen
+        values (a false rule). Shared by both skills."""
+        feats = list(dict.fromkeys(_as_features(features)))
+        if not feats:
+            return
+        scale = 1.0 / math.sqrt(len(feats))
+        for kind in dict.fromkeys(kinds):
+            for feat in feats:
+                self._update(feat, kind, -amount * scale)
+
     def save(self) -> None:
         self.path.write_text(json.dumps(
             {"format": "feature-v2", "generation": self.generation,
