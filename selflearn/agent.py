@@ -372,9 +372,11 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
     the single-bug benchmark) stay purely depth-1, exactly as before.
     Larger budgets interleave the two searches so neither starves:
     first slice of single fixes -> beam of the most promising
-    half-fixes (best partial score, at most two per fix kind so one
-    kind cannot crowd out the rest) expanded round-robin with a
-    second fix -> remaining single fixes -> remaining beam expansions.
+    half-fixes (best partial score, at most three per fix kind so one
+    kind cannot crowd out the rest; beam widened 5 -> 8 in round 5,
+    which lifted the fresh agent cross-seed and left the trained
+    agent unchanged) expanded round-robin with a second fix -> ALL
+    remaining single fixes -> remaining beam expansions.
     """
     if score(code) == total:
         return Attempt(True, code, [], None, [])
@@ -429,9 +431,9 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
     beam: list[Candidate] = []
     per_kind: dict[str, int] = {}
     for passed, rank, cand in sorted(evaluated, key=lambda e: (-e[0], e[1])):
-        if len(beam) >= 5:
+        if len(beam) >= 8:
             break
-        if per_kind.get(cand.kind, 0) >= 2:
+        if per_kind.get(cand.kind, 0) >= 3:
             continue
         per_kind[cand.kind] = per_kind.get(cand.kind, 0) + 1
         beam.append(cand)
@@ -464,8 +466,13 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
     result = try_pairs(budget // 2 if singles_left else budget)
     if result:
         return result
-    # Stage C: remaining single fixes.
-    result = try_singles(max(len(tried), (3 * budget) // 4))
+    # Stage C: ALL remaining single fixes before the last pair tranche
+    # (pairs already had stage B). Round 5 failure analysis found the
+    # old 3/4 cap starved single fixes: every var_swap failure had its
+    # winning single fix at rank 23 of 30, never reached because pair
+    # expansions ate the budget first. Measured cross-seed, finishing
+    # the singles first beats reserving budget for more pairs.
+    result = try_singles(budget)
     if result:
         return result
     # Stage D: remaining beam expansions, then any singles still left.
@@ -484,24 +491,46 @@ def attempt(code: str, checks: list[tuple[str, object]], policy: dict,
                    lambda c: partial_passed(c, checks), len(checks))
 
 
+def _assert_passes(candidate_code: str, assert_code: str) -> bool:
+    """Candidate + user's asserts in a separate process with a timeout.
+    Only run this on code you trust."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "candidate.py"
+        path.write_text(candidate_code + "\n\n" + assert_code + "\n")
+        try:
+            result = subprocess.run([sys.executable, str(path)],
+                                    capture_output=True, timeout=3)
+            return result.returncode == 0
+        except subprocess.TimeoutExpired:
+            return False
+
+
 def attempt_with_assert_file(code: str, assert_code: str, policy: dict,
                              budget: int) -> Attempt:
-    """Fix mode for a user's own file: candidate + their asserts run in a
-    separate process with a timeout. Only run this on code you trust.
-    Asserts give a yes/no answer, so the beam is ranked by policy order
-    alone (no partial score)."""
-    def passes(candidate_code: str) -> int:
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "candidate.py"
-            path.write_text(candidate_code + "\n\n" + assert_code + "\n")
-            try:
-                result = subprocess.run([sys.executable, str(path)],
-                                        capture_output=True, timeout=3)
-                return 1 if result.returncode == 0 else 0
-            except subprocess.TimeoutExpired:
-                return 0
+    """Fix mode for a user's own file. Asserts give a yes/no answer, so
+    the beam is ranked by policy order alone (no partial score)."""
+    return _search(code, policy, budget,
+                   lambda c: 1 if _assert_passes(c, assert_code) else 0, 1)
 
-    return _search(code, policy, budget, passes, 1)
+
+def passing_single_fixes_assert(code: str, assert_code: str, policy: dict,
+                                exclude_code: str | None = None,
+                                limit: int = 8) -> list[Candidate]:
+    """Other single fixes that also pass the user's asserts (round 5
+    abstention): if several exist, the asserts do not determine the
+    fix and picking the first would be a guess. Stops after `limit`
+    alternatives -- past that, confidence is already below any sane
+    threshold, and each check costs a subprocess."""
+    ordered = order_candidates(candidates(code), features_of(code), policy)
+    found: list[Candidate] = []
+    for cand in ordered:
+        if cand.code == exclude_code:
+            continue
+        if _assert_passes(cand.code, assert_code):
+            found.append(cand)
+            if len(found) >= limit:
+                break
+    return found
 
 
 class Policy:

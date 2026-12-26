@@ -7,11 +7,14 @@ import json
 import sys
 from pathlib import Path
 
-from .agent import Attempt, Policy, attempt_with_assert_file, features_of
+from .agent import (Attempt, Policy, attempt_with_assert_file, features_of,
+                    passing_single_fixes_assert)
 from .cleaning import (apply_pipeline, attempt_clean, benchmark_cleaning,
                        evaluate_clean, features_of_examples,
                        generate_clean, train_cleaning)
 from .learner import HARD_BUDGET, benchmark, evaluate, train
+from .robustness import (DEFAULT_MIN_CONFIDENCE, abstention_experiment,
+                         cross_seed_benchmark, failure_analysis)
 from .tasks import generate, generate_hard
 
 
@@ -26,6 +29,13 @@ def main(argv: list[str] | None = None) -> int:
     p_fix.add_argument("file")
     p_fix.add_argument("--tests", required=True, help="file with assert statements")
     p_fix.add_argument("--budget", type=int, default=40)
+    p_fix.add_argument("--min-confidence", type=float,
+                       default=DEFAULT_MIN_CONFIDENCE,
+                       help="abstain if 1/(#fixes passing your asserts) "
+                            "is below this (default %(default)s)")
+    p_fix.add_argument("--allow-ambiguous", action="store_true",
+                       help="write the fix even if other fixes also pass "
+                            "your asserts")
     p_tc = sub.add_parser("train-clean",
                           help="learn cleaning rules from training tasks")
     p_tc.add_argument("--rounds", type=int, default=3)
@@ -39,6 +49,9 @@ def main(argv: list[str] | None = None) -> int:
                          help="new raw value to clean with the learned rule")
     p_clean.add_argument("--budget", type=int, default=900)
     sub.add_parser("status", help="show what the agent has learned")
+    sub.add_parser("robustness",
+                   help="cross-seed benchmark, failure analysis, and "
+                        "abstention experiment (writes results/*.json)")
     args = parser.parse_args(argv)
 
     if args.cmd == "train":
@@ -59,6 +72,24 @@ def main(argv: list[str] | None = None) -> int:
         if not att.success:
             print(f"Could not fix it in {args.budget} tries. Tried: {att.tried}")
             return 1
+        # Abstention (round 5): if other single fixes also pass these
+        # asserts, the asserts do not determine the fix. Confidence is
+        # 1/(#passing fixes); below the threshold, ask for a sharper
+        # assert instead of guessing -- and do not learn from a guess.
+        alternatives = (passing_single_fixes_assert(
+            code, asserts, policy.scores, exclude_code=att.code)
+            if att.tried else [])
+        confidence = 1.0 / (1 + len(alternatives))
+        if alternatives:
+            print(f"Confidence {confidence:.2f}: {len(alternatives)} other "
+                  f"fix(es) also pass your asserts: "
+                  + ", ".join(f"{c.kind} ({c.detail})"
+                              for c in alternatives))
+        if confidence < args.min_confidence and not args.allow_ambiguous:
+            print("Abstaining: your asserts do not pin down one fix. "
+                  "Add an assert that separates these alternatives, or "
+                  "re-run with --allow-ambiguous to take the first fix.")
+            return 3
         out = Path(args.file).with_suffix(".fixed.py")
         out.write_text(att.code + "\n")
         # Learn from this real fix too, so the next file is easier.
@@ -100,6 +131,26 @@ def main(argv: list[str] | None = None) -> int:
             success=True, code=rule, winning_kinds=list(att.pipeline)))
         policy.save()
         print("Agent learned from this and updated cleaning_policy.json.")
+    elif args.cmd == "robustness":
+        Path("results").mkdir(exist_ok=True)
+        cross = cross_seed_benchmark()
+        Path("results/cross_seed.json").write_text(
+            json.dumps(cross, indent=2) + "\n")
+        failures = failure_analysis()
+        Path("results/failure_analysis.json").write_text(
+            json.dumps(failures, indent=2) + "\n")
+        abstention = abstention_experiment()
+        Path("results/abstention.json").write_text(
+            json.dumps(abstention, indent=2) + "\n")
+        print("Cross-seed summary (fresh -> trained):")
+        print(json.dumps(cross["summary"], indent=2))
+        print("Failure reasons:", json.dumps(failures["failure_reasons"]))
+        print("Per bug kind:", json.dumps(failures["per_bug_kind"],
+                                           indent=2))
+        print("Abstention (held-out):",
+              json.dumps(abstention["heldout"], indent=2))
+        print("Wrote results/cross_seed.json, "
+              "results/failure_analysis.json, results/abstention.json")
     elif args.cmd == "status":
         policy = Policy("policy.json")
         print(f"Generation: {policy.generation}")
