@@ -1,0 +1,11 @@
+Cleaning skill demo -- learn a rule from examples, apply it to a new value:
+
+python3 -m selflearn.cli clean \
+  --example "  aSHISH   kumar  => Ashish Kumar" \
+  --example "  priya   SHARMA => Priya Sharma" \
+  --example "rohan  verma   => Rohan Verma" \
+  --apply "  meera   GUPTA "
+
+Expected: it finds the rule (collapse_spaces + title), prints
+'  meera   GUPTA ' -> 'Meera Gupta', and learns from the job so the
+next cleaning task is tried in a better order.
