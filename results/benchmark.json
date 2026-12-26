@@ -11,7 +11,7 @@
     "tasks": 120,
     "solved": 120,
     "success_rate": 1.0,
-    "avg_tries": 2.36,
+    "avg_tries": 1.98,
     "budget": 6
   },
   "hard": {
@@ -26,11 +26,11 @@
     },
     "trained_agent": {
       "tasks": 90,
-      "solved": 78,
-      "success_rate": 0.8667,
-      "avg_tries": 13.83,
+      "solved": 85,
+      "success_rate": 0.9444,
+      "avg_tries": 11.18,
       "budget": 40
     }
   },
-  "policy_generation": 4
+  "policy_generation": 7
 }
