@@ -1,0 +1,22 @@
+{
+  "heldout_tasks": 128,
+  "families": 16,
+  "budget": 30,
+  "fresh_agent": {
+    "tasks": 128,
+    "solved": 64,
+    "success_rate": 0.5,
+    "avg_tries": 23.06,
+    "false_rules": 0,
+    "budget": 30
+  },
+  "trained_agent": {
+    "tasks": 128,
+    "solved": 128,
+    "success_rate": 1.0,
+    "avg_tries": 3.44,
+    "false_rules": 0,
+    "budget": 30
+  },
+  "policy_generation": 3
+}
