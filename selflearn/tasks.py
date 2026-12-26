@@ -74,6 +74,21 @@ _BUG_FOR_FAMILY = {
 }
 
 
+def _inject(rng: random.Random, code: str, checks: list, kind: str,
+            exclude_node: int | None = None):
+    """One bug of the given kind that actually breaks a check.
+    Shuffling first and taking the first breaking option is uniform
+    among breaking options, without testing every candidate."""
+    from .agent import run_checks
+    options = [c for c in candidates(code)
+               if c.kind == kind and c.node_index != exclude_node]
+    rng.shuffle(options)
+    for option in options:
+        if not run_checks(option.code, checks):
+            return option
+    return None
+
+
 def generate(split: str, count: int, seed: int) -> list[Task]:
     rng = random.Random(seed)
     families = list(_BUG_FOR_FAMILY)
@@ -92,13 +107,115 @@ def generate(split: str, count: int, seed: int) -> list[Task]:
         seen.add(name)
         checks = _checks(name, correct_code, inputs)
         bug_kind = _BUG_FOR_FAMILY[family]
-        # Inject the bug: pick a mutation of the wanted kind that actually
+        # Inject the bug: a mutation of the wanted kind that actually
         # breaks at least one check (otherwise it is not a bug).
-        from .agent import run_checks
-        options = [c for c in candidates(correct_code)
-                   if c.kind == bug_kind and not run_checks(c.code, checks)]
-        if not options:
+        buggy = _inject(rng, correct_code, checks, bug_kind)
+        if buggy is None:
             continue
-        buggy = rng.choice(options)
         tasks.append(Task(name, buggy.code, checks, bug_kind))
+    return tasks
+
+
+# --- Harder families (round 2) -------------------------------------------
+# wrong_var: code uses the wrong variable. nested: a negated condition
+# inside nested ifs. two_bug: two independent bugs in one program, so no
+# single fix can pass -- the agent needs its beam search. Same split
+# discipline as above: disjoint parameter ranges and name suffixes.
+
+def _make_hard(rng: random.Random, family: str, split: str,
+               index: int) -> tuple[str, str, list, tuple[str, ...]] | None:
+    lo, hi = {"train": (2, 40), "validation": (41, 70), "heldout": (71, 120)}[split]
+    a, b = rng.randint(lo, hi), rng.randint(2, 9)
+    suffix = {"train": "a", "validation": "b", "heldout": "z"}[split]
+
+    if family == "wrong_var":
+        name = f"total_{suffix}{a}"
+        code = (f"def {name}(price, qty, discount):\n"
+                f"    subtotal = price * qty\n"
+                f"    tax = qty * {b}\n"
+                f"    return subtotal + tax - discount\n")
+        inputs = [(a, 2, b), (10, 3, 5), (20, 1, 0), (5, 4, 3), (a, 1, a)]
+        return name, code, inputs, ("var_swap",)
+    if family == "nested":
+        name = f"grade_{suffix}{a}"
+        threshold = a % 50 + 40
+        code = (f"def {name}(score, attendance):\n"
+                f"    if score >= {threshold}:\n"
+                f"        if attendance >= {b * 10}:\n"
+                f"            return 2\n"
+                f"        return 1\n"
+                f"    return 0\n")
+        inputs = [(threshold, b * 10), (threshold, b * 10 - 1),
+                  (threshold - 1, 99), (99, 99), (0, 0)]
+        return name, code, inputs, ("negate_condition",)
+    if family == "two_bug":
+        template = index % 4
+        if template == 0:  # arithmetic + boundary
+            name = f"payout_{suffix}{a}"
+            limit = a % 30 + 10
+            code = (f"def {name}(hours):\n"
+                    f"    base = hours * {b}\n"
+                    f"    if hours >= {limit}:\n"
+                    f"        return base + {a}\n"
+                    f"    return base\n")
+            inputs = [0, 2, limit - 1, limit, limit + 5]
+            return name, code, inputs, ("arith_swap", "compare_flip")
+        if template == 1:  # boolean + boundary
+            name = f"allowed_{suffix}{a}"
+            age_min = a % 30 + 10
+            code = (f"def {name}(age, score):\n"
+                    f"    ok = age >= {age_min}\n"
+                    f"    return ok and score > {b * 10}\n")
+            inputs = [(age_min, b * 10 + 1), (age_min - 1, b * 10 + 1),
+                      (age_min, b * 10), (99, 99), (0, 0)]
+            return name, code, inputs, ("bool_swap", "compare_flip")
+        if template == 2:  # loop bound + accumulator direction
+            name = f"sum_upto_{suffix}{a}"
+            code = (f"def {name}(n):\n    total = 0\n"
+                    f"    for i in range(1, n + 1):\n        total += i * {b}\n"
+                    f"    return total\n")
+            inputs = [0, 1, 3, 5, a % 7 + 2]
+            return name, code, inputs, ("const_minus1", "aug_assign_swap")
+        # wrong variable + boundary
+        name = f"final_{suffix}{a}"
+        code = (f"def {name}(price, qty, discount):\n"
+                f"    subtotal = price * qty\n"
+                f"    if subtotal >= {a}:\n"
+                f"        return subtotal - discount\n"
+                f"    return subtotal\n")
+        inputs = [(a, 1, 10), (a - 1, 1, 10), (10, 2, 5), (50, 3, 20), (1, 1, 0)]
+        return name, code, inputs, ("var_swap", "compare_flip")
+    return None
+
+
+def generate_hard(split: str, count: int, seed: int) -> list[Task]:
+    rng = random.Random(seed)
+    families = ["wrong_var", "nested", "two_bug"]
+    tasks: list[Task] = []
+    seen: set[str] = set()
+    attempts = 0
+    while len(tasks) < count and attempts < count * 50:
+        attempts += 1
+        family = families[len(tasks) % len(families)]
+        made = _make_hard(rng, family, split, len(tasks) // len(families))
+        if made is None:
+            continue
+        name, correct_code, inputs, bug_kinds = made
+        if name in seen:
+            continue
+        seen.add(name)
+        checks = _checks(name, correct_code, inputs)
+        first = _inject(rng, correct_code, checks, bug_kinds[0])
+        if first is None:
+            continue
+        buggy_code = first.code
+        if len(bug_kinds) == 2:
+            # Second bug on a different node, and it must not undo the
+            # first (final code still broken, different from correct).
+            second = _inject(rng, buggy_code, checks, bug_kinds[1],
+                             exclude_node=first.node_index)
+            if second is None or second.code == correct_code:
+                continue
+            buggy_code = second.code
+        tasks.append(Task(name, buggy_code, checks, "+".join(bug_kinds)))
     return tasks

@@ -7,8 +7,8 @@ import sys
 from pathlib import Path
 
 from .agent import Policy, attempt_with_assert_file, context_of
-from .learner import benchmark, evaluate, train
-from .tasks import generate
+from .learner import HARD_BUDGET, benchmark, evaluate, train
+from .tasks import generate, generate_hard
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -55,7 +55,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Generation: {policy.generation}")
         print(json.dumps(policy.scores, indent=2))
         heldout = generate("heldout", 120, seed=2007)
-        print("Held-out:", json.dumps(evaluate(heldout, policy.scores)))
+        print("Held-out (single-bug, budget 6):",
+              json.dumps(evaluate(heldout, policy.scores)))
+        hard = generate_hard("heldout", 90, seed=3007)
+        print("Held-out (hard, budget 40):",
+              json.dumps(evaluate(hard, policy.scores, budget=HARD_BUDGET)))
     return 0
 
 
