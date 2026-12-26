@@ -1,0 +1,87 @@
+{
+  "generation": 3,
+  "scores": {
+    "compare": {
+      "arith_swap": -0.15,
+      "compare_flip": 90.0
+    },
+    "bool": {
+      "compare_flip": -0.15,
+      "bool_swap": 89.85,
+      "const_minus1": -0.15,
+      "const_plus1": -0.15,
+      "arith_swap": 1.0
+    },
+    "loop": {
+      "return_swap_var": -0.3,
+      "aug_assign_swap": -0.15,
+      "const_minus1": 21.15,
+      "const_plus1": 23.55,
+      "arith_swap": -0.3
+    },
+    "arith": {
+      "const_minus1": -0.15,
+      "const_plus1": -0.15,
+      "arith_swap": 82.2
+    }
+  },
+  "history": [
+    {
+      "round": 1,
+      "validation_before": {
+        "tasks": 80,
+        "solved": 70,
+        "success_rate": 0.875,
+        "avg_tries": 3.17,
+        "budget": 6
+      },
+      "validation_after": {
+        "tasks": 80,
+        "solved": 80,
+        "success_rate": 1.0,
+        "avg_tries": 2.0,
+        "budget": 6
+      },
+      "kept": true,
+      "generation": 1
+    },
+    {
+      "round": 2,
+      "validation_before": {
+        "tasks": 80,
+        "solved": 80,
+        "success_rate": 1.0,
+        "avg_tries": 2.0,
+        "budget": 6
+      },
+      "validation_after": {
+        "tasks": 80,
+        "solved": 80,
+        "success_rate": 1.0,
+        "avg_tries": 2.0,
+        "budget": 6
+      },
+      "kept": true,
+      "generation": 2
+    },
+    {
+      "round": 3,
+      "validation_before": {
+        "tasks": 80,
+        "solved": 80,
+        "success_rate": 1.0,
+        "avg_tries": 2.0,
+        "budget": 6
+      },
+      "validation_after": {
+        "tasks": 80,
+        "solved": 80,
+        "success_rate": 1.0,
+        "avg_tries": 2.0,
+        "budget": 6
+      },
+      "kept": true,
+      "generation": 3
+    }
+  ]
+}
