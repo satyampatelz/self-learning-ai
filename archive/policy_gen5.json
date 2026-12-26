@@ -1,0 +1,263 @@
+{
+  "format": "feature-v2",
+  "generation": 5,
+  "scores": {
+    "ctx:compare": {
+      "arith_swap": 6.9397,
+      "compare_flip": 10.0,
+      "negate_condition": 9.841,
+      "const_minus1": -1.562,
+      "const_plus1": -1.562,
+      "var_swap": 9.591
+    },
+    "ctx:bool": {
+      "compare_flip": 9.1916,
+      "bool_swap": 10.0,
+      "const_minus1": -1.5513,
+      "const_plus1": -1.5513,
+      "arith_swap": 1.0,
+      "var_swap": -1.4013
+    },
+    "ctx:loop": {
+      "return_swap_var": -0.3,
+      "aug_assign_swap": 1.0746,
+      "const_minus1": 9.8164,
+      "const_plus1": 10.0,
+      "arith_swap": -0.4836,
+      "var_swap": -0.1836
+    },
+    "ctx:arith": {
+      "const_minus1": -0.2171,
+      "const_plus1": -0.2171,
+      "arith_swap": 9.9329,
+      "var_swap": 10.0
+    },
+    "bias": {
+      "const_plus1": 2.7987,
+      "const_minus1": 2.336,
+      "var_swap": 2.7987,
+      "arith_swap": 2.739,
+      "bool_swap": 3.0,
+      "compare_flip": 3.0,
+      "negate_condition": 2.841,
+      "aug_assign_swap": 1.2246
+    },
+    "has_loop": {
+      "const_plus1": 3.0,
+      "const_minus1": 2.8164,
+      "arith_swap": -0.1836,
+      "var_swap": -0.1836,
+      "aug_assign_swap": 1.2246
+    },
+    "has_augassign": {
+      "const_plus1": 3.0,
+      "const_minus1": 2.8164,
+      "arith_swap": -0.1836,
+      "var_swap": -0.1836,
+      "aug_assign_swap": 1.2246
+    },
+    "has_arith": {
+      "const_plus1": 3.0,
+      "const_minus1": 2.5373,
+      "var_swap": 3.0,
+      "arith_swap": 2.739,
+      "compare_flip": 3.0,
+      "negate_condition": -0.371,
+      "aug_assign_swap": 1.2246
+    },
+    "range_call": {
+      "const_plus1": 3.0,
+      "const_minus1": 2.8164,
+      "arith_swap": -0.1836,
+      "var_swap": -0.1836,
+      "aug_assign_swap": 1.2246
+    },
+    "loc:in_binop": {
+      "const_plus1": 3.0,
+      "var_swap": 3.0,
+      "arith_swap": 2.92,
+      "const_minus1": -0.48
+    },
+    "loc:in_range": {
+      "const_plus1": 3.0,
+      "const_minus1": -0.24,
+      "var_swap": -0.24,
+      "arith_swap": -0.24
+    },
+    "loc:const_zero": {
+      "const_plus1": 3.0,
+      "const_minus1": -0.24
+    },
+    "loc:in_augassign": {
+      "const_plus1": 3.0,
+      "const_minus1": -0.24,
+      "var_swap": -0.24,
+      "arith_swap": -0.24
+    },
+    "loc:const_one": {
+      "const_plus1": 0.48,
+      "const_minus1": 2.76
+    },
+    "loc:in_assign": {
+      "const_minus1": 2.2,
+      "const_plus1": -0.88,
+      "arith_swap": -0.48,
+      "var_swap": 2.76,
+      "compare_flip": 0.6
+    },
+    "few_vars": {
+      "const_minus1": -0.2261,
+      "const_plus1": -0.2261,
+      "var_swap": -0.4761,
+      "arith_swap": 3.0,
+      "compare_flip": 3.0,
+      "negate_condition": 2.841
+    },
+    "plain": {
+      "const_minus1": -0.0671,
+      "const_plus1": -0.0671,
+      "var_swap": 3.0,
+      "arith_swap": 2.7628,
+      "compare_flip": 3.0
+    },
+    "loc:in_return": {
+      "arith_swap": 2.92,
+      "var_swap": 2.76,
+      "const_plus1": -0.56,
+      "bool_swap": 3.0,
+      "compare_flip": 3.0,
+      "const_minus1": -0.48
+    },
+    "loc:binop_Sub": {
+      "arith_swap": 2.92
+    },
+    "loc:binop_FloorDiv": {
+      "arith_swap": 3.0
+    },
+    "has_bool": {
+      "bool_swap": 3.0,
+      "const_minus1": -0.2013,
+      "const_plus1": -0.2013,
+      "var_swap": -0.2013,
+      "compare_flip": 1.3416
+    },
+    "has_compare": {
+      "bool_swap": 3.0,
+      "arith_swap": -0.0103,
+      "compare_flip": 3.0,
+      "const_minus1": -0.4133,
+      "const_plus1": -0.4133,
+      "negate_condition": 2.841,
+      "var_swap": 2.3897
+    },
+    "const_compare": {
+      "bool_swap": 3.0,
+      "arith_swap": -0.0103,
+      "compare_flip": 3.0,
+      "const_minus1": -0.4133,
+      "const_plus1": -0.4133,
+      "negate_condition": 2.841,
+      "var_swap": 2.3897
+    },
+    "loc:bool_Or": {
+      "bool_swap": 3.0
+    },
+    "loc:compare_Gt": {
+      "compare_flip": 3.0
+    },
+    "loc:binop_Add": {
+      "arith_swap": -0.56
+    },
+    "has_if": {
+      "arith_swap": 0.1598,
+      "const_minus1": -0.212,
+      "const_plus1": -0.212,
+      "negate_condition": 2.841,
+      "var_swap": 2.591,
+      "compare_flip": 3.0
+    },
+    "many_vars": {
+      "arith_swap": -0.9681,
+      "const_minus1": -0.053,
+      "const_plus1": -0.053,
+      "negate_condition": -0.212,
+      "var_swap": 3.0,
+      "compare_flip": 3.0
+    },
+    "multi_return": {
+      "arith_swap": 0.1598,
+      "const_minus1": -0.212,
+      "const_plus1": -0.212,
+      "negate_condition": 2.841,
+      "var_swap": 2.591,
+      "compare_flip": 3.0
+    },
+    "loc:in_compare": {
+      "var_swap": 0.32,
+      "const_minus1": -0.56,
+      "const_plus1": -0.56
+    },
+    "loc:in_condition": {
+      "var_swap": 0.56,
+      "compare_flip": 3.0,
+      "const_minus1": -0.32,
+      "const_plus1": -0.32
+    },
+    "loc:binop_Mult": {
+      "arith_swap": -0.48
+    },
+    "loc:condition_plain": {
+      "negate_condition": -0.56
+    },
+    "nested_if": {
+      "compare_flip": -0.3,
+      "var_swap": -0.25,
+      "negate_condition": 3.0
+    },
+    "has_not": {
+      "compare_flip": -0.3,
+      "var_swap": -0.25,
+      "negate_condition": 3.0
+    },
+    "loc:condition_negated": {
+      "negate_condition": 3.0
+    },
+    "loc:under_not": {
+      "compare_flip": -0.48,
+      "var_swap": -0.4
+    },
+    "loc:compare_GtE": {
+      "compare_flip": 0.72
+    },
+    "loc:nested_if_node": {
+      "negate_condition": 3.0
+    },
+    "loc:augassign_Sub": {
+      "aug_assign_swap": 1.8
+    },
+    "loc:in_boolop": {
+      "compare_flip": 1.2,
+      "var_swap": -0.24,
+      "const_plus1": -0.24,
+      "const_minus1": -0.24
+    }
+  },
+  "validation": {
+    "easy": {
+      "tasks": 60,
+      "solved": 60,
+      "success_rate": 1.0,
+      "avg_tries": 1.32,
+      "budget": 6
+    },
+    "hard": {
+      "tasks": 60,
+      "solved": 50,
+      "success_rate": 0.8333,
+      "avg_tries": 13.4,
+      "budget": 40
+    },
+    "solved": 110,
+    "tasks": 120
+  }
+}

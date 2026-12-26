@@ -1,0 +1,263 @@
+{
+  "format": "feature-v2",
+  "generation": 7,
+  "scores": {
+    "ctx:compare": {
+      "arith_swap": 8.7963,
+      "compare_flip": 10.0,
+      "negate_condition": 9.841,
+      "const_minus1": -1.88,
+      "const_plus1": -1.88,
+      "var_swap": 9.841
+    },
+    "ctx:bool": {
+      "compare_flip": 10.0,
+      "bool_swap": 10.0,
+      "const_minus1": -4.705,
+      "const_plus1": -4.705,
+      "arith_swap": 1.0,
+      "var_swap": -4.555
+    },
+    "ctx:loop": {
+      "return_swap_var": -0.3,
+      "aug_assign_swap": 9.2386,
+      "const_minus1": 9.5104,
+      "const_plus1": 10.0,
+      "arith_swap": -1.7076,
+      "var_swap": -1.4076
+    },
+    "ctx:arith": {
+      "const_minus1": -0.2171,
+      "const_plus1": -0.2171,
+      "arith_swap": 9.8658,
+      "var_swap": 10.0
+    },
+    "bias": {
+      "const_plus1": 2.841,
+      "const_minus1": 0.8081,
+      "var_swap": 2.7798,
+      "arith_swap": 3.0,
+      "bool_swap": 3.0,
+      "compare_flip": 3.0,
+      "negate_condition": 2.841,
+      "aug_assign_swap": 3.0
+    },
+    "has_loop": {
+      "const_plus1": 3.0,
+      "const_minus1": 2.5104,
+      "arith_swap": -1.4076,
+      "var_swap": -1.4076,
+      "aug_assign_swap": 3.0
+    },
+    "has_augassign": {
+      "const_plus1": 3.0,
+      "const_minus1": 2.5104,
+      "arith_swap": -1.4076,
+      "var_swap": -1.4076,
+      "aug_assign_swap": 3.0
+    },
+    "has_arith": {
+      "const_plus1": 2.841,
+      "const_minus1": 2.3514,
+      "var_swap": 2.7798,
+      "arith_swap": 3.0,
+      "compare_flip": 3.0,
+      "negate_condition": -1.5,
+      "aug_assign_swap": 3.0
+    },
+    "range_call": {
+      "const_plus1": 3.0,
+      "const_minus1": 2.5104,
+      "arith_swap": -1.4076,
+      "var_swap": -1.4076,
+      "aug_assign_swap": 3.0
+    },
+    "loc:in_binop": {
+      "const_plus1": 2.76,
+      "var_swap": 2.68,
+      "arith_swap": 3.0,
+      "const_minus1": -1.5
+    },
+    "loc:in_range": {
+      "const_plus1": 3.0,
+      "const_minus1": -0.96,
+      "var_swap": -1.5,
+      "arith_swap": -1.5
+    },
+    "loc:const_zero": {
+      "const_plus1": 3.0,
+      "const_minus1": -0.96
+    },
+    "loc:in_augassign": {
+      "const_plus1": 3.0,
+      "const_minus1": -0.96,
+      "var_swap": -1.5,
+      "arith_swap": -1.5
+    },
+    "loc:const_one": {
+      "const_plus1": -0.04,
+      "const_minus1": 2.36
+    },
+    "loc:in_assign": {
+      "const_minus1": 0.28,
+      "const_plus1": -1.5,
+      "arith_swap": 0.72,
+      "var_swap": 2.76,
+      "compare_flip": 3.0
+    },
+    "few_vars": {
+      "const_minus1": -0.5441,
+      "const_plus1": -0.5441,
+      "var_swap": -0.7941,
+      "arith_swap": 3.0,
+      "compare_flip": 3.0,
+      "negate_condition": 2.841
+    },
+    "plain": {
+      "const_minus1": -0.0671,
+      "const_plus1": -0.0671,
+      "var_swap": 3.0,
+      "arith_swap": 2.8658,
+      "compare_flip": 3.0
+    },
+    "loc:in_return": {
+      "arith_swap": 3.0,
+      "var_swap": 2.68,
+      "const_plus1": -1.5,
+      "bool_swap": 3.0,
+      "compare_flip": 3.0,
+      "const_minus1": -1.5
+    },
+    "loc:binop_Sub": {
+      "arith_swap": 3.0
+    },
+    "loc:binop_FloorDiv": {
+      "arith_swap": 3.0
+    },
+    "has_bool": {
+      "bool_swap": 3.0,
+      "const_minus1": -1.5,
+      "const_plus1": -1.5,
+      "var_swap": -1.5,
+      "compare_flip": 3.0
+    },
+    "has_compare": {
+      "bool_swap": 3.0,
+      "arith_swap": 1.8463,
+      "compare_flip": 3.0,
+      "const_minus1": -1.5,
+      "const_plus1": -1.5,
+      "negate_condition": 2.841,
+      "var_swap": 1.3272
+    },
+    "const_compare": {
+      "bool_swap": 3.0,
+      "arith_swap": 1.8463,
+      "compare_flip": 3.0,
+      "const_minus1": -1.5,
+      "const_plus1": -1.5,
+      "negate_condition": 2.841,
+      "var_swap": 1.3272
+    },
+    "loc:bool_Or": {
+      "bool_swap": 3.0
+    },
+    "loc:compare_Gt": {
+      "compare_flip": 3.0
+    },
+    "loc:binop_Add": {
+      "arith_swap": -1.5
+    },
+    "has_if": {
+      "arith_swap": 2.0164,
+      "const_minus1": -0.53,
+      "const_plus1": -0.53,
+      "negate_condition": 2.841,
+      "var_swap": 2.841,
+      "compare_flip": 3.0
+    },
+    "many_vars": {
+      "arith_swap": -1.3673,
+      "const_minus1": -0.053,
+      "const_plus1": -0.053,
+      "negate_condition": -1.219,
+      "var_swap": 3.0,
+      "compare_flip": 3.0
+    },
+    "multi_return": {
+      "arith_swap": 2.0164,
+      "const_minus1": -0.53,
+      "const_plus1": -0.53,
+      "negate_condition": 2.841,
+      "var_swap": 2.841,
+      "compare_flip": 3.0
+    },
+    "loc:in_compare": {
+      "var_swap": -1.5,
+      "const_minus1": -1.5,
+      "const_plus1": -1.5
+    },
+    "loc:in_condition": {
+      "var_swap": 1.28,
+      "compare_flip": 3.0,
+      "const_minus1": -0.8,
+      "const_plus1": -0.8
+    },
+    "loc:binop_Mult": {
+      "arith_swap": -1.5
+    },
+    "loc:condition_plain": {
+      "negate_condition": -1.5
+    },
+    "nested_if": {
+      "compare_flip": -0.35,
+      "var_swap": -0.25,
+      "negate_condition": 3.0
+    },
+    "has_not": {
+      "compare_flip": -0.35,
+      "var_swap": -0.25,
+      "negate_condition": 3.0
+    },
+    "loc:condition_negated": {
+      "negate_condition": 3.0
+    },
+    "loc:under_not": {
+      "compare_flip": -0.56,
+      "var_swap": -0.4
+    },
+    "loc:compare_GtE": {
+      "compare_flip": 3.0
+    },
+    "loc:nested_if_node": {
+      "negate_condition": 3.0
+    },
+    "loc:augassign_Sub": {
+      "aug_assign_swap": 3.0
+    },
+    "loc:in_boolop": {
+      "compare_flip": 3.0,
+      "var_swap": -1.5,
+      "const_plus1": -1.5,
+      "const_minus1": -1.5
+    }
+  },
+  "validation": {
+    "easy": {
+      "tasks": 60,
+      "solved": 60,
+      "success_rate": 1.0,
+      "avg_tries": 1.92,
+      "budget": 6
+    },
+    "hard": {
+      "tasks": 60,
+      "solved": 52,
+      "success_rate": 0.8667,
+      "avg_tries": 12.97,
+      "budget": 40
+    },
+    "solved": 112,
+    "tasks": 120
+  }
+}

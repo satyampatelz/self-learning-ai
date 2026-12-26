@@ -1,0 +1,263 @@
+{
+  "format": "feature-v2",
+  "generation": 6,
+  "scores": {
+    "ctx:compare": {
+      "arith_swap": 7.7355,
+      "compare_flip": 10.0,
+      "negate_condition": 10.0,
+      "const_minus1": -1.721,
+      "const_plus1": -1.721,
+      "var_swap": 9.841
+    },
+    "ctx:bool": {
+      "compare_flip": 10.0,
+      "bool_swap": 10.0,
+      "const_minus1": -3.1617,
+      "const_plus1": -3.1617,
+      "arith_swap": 1.0,
+      "var_swap": -3.0117
+    },
+    "ctx:loop": {
+      "return_swap_var": -0.3,
+      "aug_assign_swap": 3.5238,
+      "const_minus1": 9.9388,
+      "const_plus1": 10.0,
+      "arith_swap": -0.8508,
+      "var_swap": -0.5508
+    },
+    "ctx:arith": {
+      "const_minus1": -0.2171,
+      "const_plus1": -0.2171,
+      "arith_swap": 10.0,
+      "var_swap": 10.0
+    },
+    "bias": {
+      "const_plus1": 1.3328,
+      "const_minus1": 1.9075,
+      "var_swap": 2.7798,
+      "arith_swap": 3.0,
+      "bool_swap": 3.0,
+      "compare_flip": 3.0,
+      "negate_condition": 3.0,
+      "aug_assign_swap": 3.0
+    },
+    "has_loop": {
+      "const_plus1": 3.0,
+      "const_minus1": 2.9388,
+      "arith_swap": -0.5508,
+      "var_swap": -0.5508,
+      "aug_assign_swap": 3.0
+    },
+    "has_augassign": {
+      "const_plus1": 3.0,
+      "const_minus1": 2.9388,
+      "arith_swap": -0.5508,
+      "var_swap": -0.5508,
+      "aug_assign_swap": 3.0
+    },
+    "has_arith": {
+      "const_plus1": 2.841,
+      "const_minus1": 2.7798,
+      "var_swap": 2.7798,
+      "arith_swap": 3.0,
+      "compare_flip": 3.0,
+      "negate_condition": -1.378,
+      "aug_assign_swap": 3.0
+    },
+    "range_call": {
+      "const_plus1": 3.0,
+      "const_minus1": 2.9388,
+      "arith_swap": -0.5508,
+      "var_swap": -0.5508,
+      "aug_assign_swap": 3.0
+    },
+    "loc:in_binop": {
+      "const_plus1": 2.76,
+      "var_swap": 2.68,
+      "arith_swap": 3.0,
+      "const_minus1": -0.8
+    },
+    "loc:in_range": {
+      "const_plus1": 2.6,
+      "const_minus1": -0.32,
+      "var_swap": -0.72,
+      "arith_swap": -0.72
+    },
+    "loc:const_zero": {
+      "const_plus1": 3.0,
+      "const_minus1": -0.32
+    },
+    "loc:in_augassign": {
+      "const_plus1": 3.0,
+      "const_minus1": -0.32,
+      "var_swap": -0.72,
+      "arith_swap": -0.72
+    },
+    "loc:const_one": {
+      "const_plus1": 0.52,
+      "const_minus1": 2.92
+    },
+    "loc:in_assign": {
+      "const_minus1": 1.64,
+      "const_plus1": -1.5,
+      "arith_swap": 0.12,
+      "var_swap": 2.76,
+      "compare_flip": 3.0
+    },
+    "few_vars": {
+      "const_minus1": -0.3851,
+      "const_plus1": -0.3851,
+      "var_swap": -0.6351,
+      "arith_swap": 3.0,
+      "compare_flip": 3.0,
+      "negate_condition": 3.0
+    },
+    "plain": {
+      "const_minus1": -0.0671,
+      "const_plus1": -0.0671,
+      "var_swap": 3.0,
+      "arith_swap": 3.0,
+      "compare_flip": 3.0
+    },
+    "loc:in_return": {
+      "arith_swap": 3.0,
+      "var_swap": 2.68,
+      "const_plus1": -1.5,
+      "bool_swap": 3.0,
+      "compare_flip": 3.0,
+      "const_minus1": -1.5
+    },
+    "loc:binop_Sub": {
+      "arith_swap": 3.0
+    },
+    "loc:binop_FloorDiv": {
+      "arith_swap": 3.0
+    },
+    "has_bool": {
+      "bool_swap": 3.0,
+      "const_minus1": -1.5,
+      "const_plus1": -1.5,
+      "var_swap": -1.5,
+      "compare_flip": 3.0
+    },
+    "has_compare": {
+      "bool_swap": 3.0,
+      "arith_swap": 0.7855,
+      "compare_flip": 3.0,
+      "const_minus1": -1.5,
+      "const_plus1": -1.5,
+      "negate_condition": 3.0,
+      "var_swap": 1.9687
+    },
+    "const_compare": {
+      "bool_swap": 3.0,
+      "arith_swap": 0.7855,
+      "compare_flip": 3.0,
+      "const_minus1": -1.5,
+      "const_plus1": -1.5,
+      "negate_condition": 3.0,
+      "var_swap": 1.9687
+    },
+    "loc:bool_Or": {
+      "bool_swap": 3.0
+    },
+    "loc:compare_Gt": {
+      "compare_flip": 3.0
+    },
+    "loc:binop_Add": {
+      "arith_swap": -1.04
+    },
+    "has_if": {
+      "arith_swap": 0.9556,
+      "const_minus1": -0.371,
+      "const_plus1": -0.371,
+      "negate_condition": 3.0,
+      "var_swap": 2.841,
+      "compare_flip": 3.0
+    },
+    "many_vars": {
+      "arith_swap": -1.2331,
+      "const_minus1": -0.053,
+      "const_plus1": -0.053,
+      "negate_condition": -1.06,
+      "var_swap": 3.0,
+      "compare_flip": 3.0
+    },
+    "multi_return": {
+      "arith_swap": 0.9556,
+      "const_minus1": -0.371,
+      "const_plus1": -0.371,
+      "negate_condition": 3.0,
+      "var_swap": 2.841,
+      "compare_flip": 3.0
+    },
+    "loc:in_compare": {
+      "var_swap": -0.64,
+      "const_minus1": -1.5,
+      "const_plus1": -1.5
+    },
+    "loc:in_condition": {
+      "var_swap": 1.52,
+      "compare_flip": 3.0,
+      "const_minus1": -0.56,
+      "const_plus1": -0.56
+    },
+    "loc:binop_Mult": {
+      "arith_swap": -0.96
+    },
+    "loc:condition_plain": {
+      "negate_condition": -1.5
+    },
+    "nested_if": {
+      "compare_flip": -0.35,
+      "var_swap": -0.25,
+      "negate_condition": 3.0
+    },
+    "has_not": {
+      "compare_flip": -0.35,
+      "var_swap": -0.25,
+      "negate_condition": 3.0
+    },
+    "loc:condition_negated": {
+      "negate_condition": 3.0
+    },
+    "loc:under_not": {
+      "compare_flip": -0.56,
+      "var_swap": -0.4
+    },
+    "loc:compare_GtE": {
+      "compare_flip": 2.92
+    },
+    "loc:nested_if_node": {
+      "negate_condition": 3.0
+    },
+    "loc:augassign_Sub": {
+      "aug_assign_swap": 3.0
+    },
+    "loc:in_boolop": {
+      "compare_flip": 3.0,
+      "var_swap": -1.5,
+      "const_plus1": -1.5,
+      "const_minus1": -1.5
+    }
+  },
+  "validation": {
+    "easy": {
+      "tasks": 60,
+      "solved": 60,
+      "success_rate": 1.0,
+      "avg_tries": 1.48,
+      "budget": 6
+    },
+    "hard": {
+      "tasks": 60,
+      "solved": 50,
+      "success_rate": 0.8333,
+      "avg_tries": 13.2,
+      "budget": 40
+    },
+    "solved": 110,
+    "tasks": 120
+  }
+}
