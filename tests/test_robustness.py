@@ -1,0 +1,95 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from selflearn.agent import attempt
+from selflearn.robustness import (assess_fix, cross_seed_benchmark,
+                                  failure_analysis, selective_prediction)
+
+
+class TestRobustness(unittest.TestCase):
+    def test_single_fixes_are_not_starved_by_beam(self):
+        # Round 5 regression: every var_swap candidate outranks the
+        # rest, so the winning fix sits at rank 23 of 30. The old
+        # schedule let beam pair expansions eat the budget and never
+        # reached it within 40 tries; finishing the singles first does.
+        buggy = ("def total(price, qty, discount):\n"
+                 "    subtotal = price * qty\n"
+                 "    tax = qty * 3\n"
+                 "    return subtotal + discount - discount\n")
+        checks = [("total(98, 2, 3)", 199), ("total(10, 3, 5)", 34),
+                  ("total(20, 1, 0)", 23), ("total(5, 4, 3)", 29),
+                  ("total(98, 1, 98)", 3)]
+        scores = {"bias": {"var_swap": 5.0}}
+        att = attempt(buggy, checks, scores, budget=40)
+        self.assertTrue(att.success)
+        self.assertEqual(att.winning_kinds, ["var_swap"])
+
+    def test_abstains_when_checks_are_too_weak(self):
+        # One weak check at the boundary: flipping the comparison or
+        # nudging any of the constants all pass it, so the agent must
+        # abstain instead of guessing which one is really right.
+        buggy = "def f(x):\n    y = x + 5 + 1 + 2\n    return y > 20\n"
+        weak = [("f(12)", True)]
+        result = assess_fix(buggy, weak, {}, budget=40)
+        self.assertEqual(result.status, "abstained")
+        self.assertLess(result.confidence, 0.25)
+        self.assertGreaterEqual(len(result.alternatives), 4)
+
+    def test_confident_when_checks_pin_down_the_fix(self):
+        buggy = ("def final_price(price, is_member):\n"
+                 "    discount = 0\n"
+                 "    if is_member and price > 500:\n"
+                 "        discount = 50\n"
+                 "    return price + discount\n")
+        checks = [("final_price(1000, True)", 950),
+                  ("final_price(1000, False)", 1000),
+                  ("final_price(300, True)", 300)]
+        result = assess_fix(buggy, checks, {}, budget=40)
+        self.assertEqual(result.status, "solved")
+        self.assertGreaterEqual(result.confidence, 0.25)
+
+    def test_assess_reports_failure(self):
+        buggy = "def f(x):\n    return x + 1\n"
+        checks = [("f(1)", 100)]   # no single/double fix reaches this
+        result = assess_fix(buggy, checks, {}, budget=6)
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.confidence, 0.0)
+
+    def test_cross_seed_structure_and_summary(self):
+        result = cross_seed_benchmark(seeds=[7], easy_count=24,
+                                      hard_count=18, clean_count=32)
+        self.assertEqual(result["seeds"], [7])
+        for name in ("easy", "hard", "cleaning"):
+            summary = result["summary"][name]["trained"]
+            self.assertEqual(summary["seeds"], 1)
+            self.assertEqual(summary["solved_total"],
+                             result["per_seed"]["7"][name]["trained"]["solved"])
+            self.assertLessEqual(summary["solved_min"],
+                                 summary["solved_max"])
+
+    def test_failure_analysis_accounts_for_every_task(self):
+        result = failure_analysis(seeds=[7], easy_count=24, hard_count=18)
+        total = sum(b["tasks"] for b in result["per_bug_kind"].values())
+        self.assertEqual(total, 42)
+        solved = sum(b["solved"] for b in result["per_bug_kind"].values())
+        self.assertEqual(solved + len(result["failures"]), 42)
+        for failure in result["failures"]:
+            self.assertIn("reason", failure)
+
+    def test_selective_prediction_coverage_shrinks_with_threshold(self):
+        result = selective_prediction("heldout", seeds=[7], checks_shown=1,
+                                      easy_count=24, hard_count=18)
+        thresholds = result["thresholds"]
+        self.assertGreaterEqual(thresholds["0.0"]["coverage"],
+                                thresholds["0.25"]["coverage"])
+        self.assertGreaterEqual(thresholds["0.25"]["coverage"],
+                                thresholds["1.0"]["coverage"])
+        for row in thresholds.values():
+            self.assertLessEqual(row["wrong"], row["coverage"])
+
+
+if __name__ == "__main__":
+    unittest.main()
