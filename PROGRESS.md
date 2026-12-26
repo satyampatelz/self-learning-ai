@@ -37,10 +37,29 @@ must pass before any push, no padding commits.
       85/90 (fresh 66/90, 11.18 avg tries; was 78/90 at gen 4).
       Pushed via browser as satyampatelz, 5 commits, HEAD 6bbaa69,
       README generation-7 table verified live.
-- [ ] Round 4: second skill sharing the loop — learn a data-cleaning /
-      transformation rule from examples, validate before keeping.
-- [ ] Round 5: robustness — cross-seed benchmark, failure analysis report,
-      confidence/abstain when unsure instead of guessing.
+- [x] Round 4 (2026-12-27 ~03:41-04:02 IST): second skill sharing the
+      loop — data-cleaning rule induction from examples (21-op library,
+      pipelines up to 3 ops, same feature Policy + validation gate,
+      batch update, false-rule penalty; mean-not-sum pipeline scoring
+      after sum pushed the 1-op initials rule out of budget).
+      Tests 19/19. Held-out cleaning 128 tasks/16 families, budget 30:
+      fresh 64/128 (23.06 avg tries) -> generation 3 **128/128**
+      (3.44 avg tries); validation 48 -> 94 -> 96/96 (gen 1 had 2 false
+      rules, gen 2 fixed them). CLI: train-clean/test-clean/clean.
+      Pushed via browser as satyampatelz, 7 commits, HEAD 97cc9d1,
+      README cleaning table verified live.
+- [x] Round 5 (2026-12-27 ~04:26-05:01 IST): robustness —
+      cross-seed benchmark (5 seeds: easy trained 600/600, hard
+      429/450, cleaning 640/640), failure analysis (found the real
+      bug: beam pairs starved single fixes, var_swap winner rank
+      23/30 never reached; finishing singles first + beam 5->8 took
+      hard 414->429/450 trained, 312->395/450 fresh; remaining
+      failures only var_swap+compare_flip 14/35), confidence/abstain
+      (confidence = 1/#single fixes passing the checks; below 0.25
+      abstain — 1-check wrong-fix rate 27.9% -> 6.7% at 48% coverage,
+      full checks 100% coverage; CLI fix abstains on weak asserts).
+      Tests 26/26. Pushed via browser as satyampatelz, 4 commits,
+      HEAD b50d044, README 87/90 + robustness section verified live.
 - [ ] Round 6 (final, by ~07:07 IST): packaging — examples, README with
       final measured numbers and honest limits, full test run, final push,
       summary to Satyam in this chat, then remove the cron job
