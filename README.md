@@ -38,6 +38,35 @@ This is the same loop behind Darwin Gödel Machine / AlphaEvolve-style
 research — try, judge, keep only what is provably better — at a scale a
 small team can actually run and measure.
 
+## Second skill: data cleaning (round 4)
+
+The same learn-and-validate loop now runs a second, different skill.
+Show it a few raw -> cleaned pairs (`"  aSHISH   kumar " -> "Ashish
+Kumar"`, `"+91 98765-43210" -> "9876543210"`, `"27/12/2026" ->
+"2026-12-27"`); it searches pipelines of small string operations
+(strip, lower, title, digits_only, date conversion, ... -- 21 in the
+library, pipelines up to 3 operations) for one that reproduces every
+example, then applies it to new values. Which pipelines it tries first
+is governed by the same feature-weight policy as repair: features
+describe the examples (input has a currency symbol, output is all
+digits, ...), weights are per operation, and a training generation is
+kept only if validation does not get worse. A pipeline that fits the
+examples but fails on unseen values is a *false rule*: it counts as a
+failure, never a success, and its operations are penalised in training.
+
+Two lessons from building it, measured not guessed: scoring a pipeline
+by the *sum* of its operations' weights biased search toward longer
+pipelines and pushed the one-operation initials rule out of budget
+(scoring is now the mean); and online updates let early families drown
+later ones inside a round, so training attempts every task with the
+round's starting policy first and learns from all of them at once
+(batch update).
+
+Honest limit: the operation library is hand-built. The agent learns
+which combination of known operations a job needs; it does not invent
+new operations, and a job needing one outside the library cannot be
+solved.
+
 ## Measured result (2026-12-27, generation 7)
 
 Held-out tasks neither agent has seen (different names and parameter
@@ -72,11 +101,28 @@ bug families are still simple and synthetic. Generalisation beyond
 these families is not yet proven — that is the next research step, not
 a claim made here.
 
+Cleaning, held-out tasks (128 tasks, 16 rule families, values from a
+pool training never saw; 3 examples shown, 3 unseen values judged;
+budget 30 pipelines per task):
+
+| Agent | Solved | Avg tries |
+|---|---|---|
+| Fresh (no learning) | 64/128 | 23.06 |
+| After learning (cleaning generation 3) | **128/128** | **3.44** |
+
+Raw numbers: `results/cleaning_benchmark.json`. Validation rose
+48 -> 94 -> 96 of 96 across the three kept generations; generation 1
+still produced 2 false rules on validation, generation 2 fixed them.
+Training exploration tries up to 900 pipelines per task so the winning
+rule can be found and learned from; the benchmark budget stays 30.
+
 ## Test it yourself today
 
 ```bash
 python3 -m selflearn.cli test     # fresh vs trained, held-out tasks
 python3 -m selflearn.cli train --rounds 3
+python3 -m selflearn.cli test-clean   # cleaning: fresh vs trained
+python3 -m selflearn.cli train-clean --rounds 3
 python3 -m selflearn.cli status   # what it has learned
 python3 -m unittest discover -s tests -v
 ```
@@ -94,17 +140,34 @@ python3 -m selflearn.cli fix examples/buggy_discount.py --tests examples/test_di
 Only run `fix` on code you trust — candidates are executed in a
 subprocess with a timeout.
 
+## Clean your own data
+
+Give it examples and a new value; it finds the rule, applies it, and
+learns from the job (`examples/cleaning_examples.txt`):
+
+```bash
+python3 -m selflearn.cli clean \
+  --example "  aSHISH   kumar  => Ashish Kumar" \
+  --example "  priya   SHARMA => Priya Sharma" \
+  --apply "  meera   GUPTA "
+# Learned rule (2 tries): collapse_spaces + title
+# '  meera   GUPTA ' -> 'Meera Gupta'
+```
+
 ## Layout
 
 - `selflearn/agent.py` — repair operators, beam search, policy, learning rule
 - `selflearn/learner.py` — training loop with validation gate + rollback
 - `selflearn/tasks.py` — train/validation/held-out tasks, easy + hard families
+- `selflearn/cleaning.py` — second skill: rule induction from examples,
+  same Policy + validation gate, batch update, false-rule penalty
 - `selflearn/cli.py` — command line
-- `policy.json` — the agent's learned brain (generation 7, feature weights)
-- `archive/` — every kept policy generation
-- `results/benchmark.json` — measured before/after
+- `policy.json` — repair brain (generation 7, feature weights)
+- `cleaning_policy.json` — cleaning brain (generation 3)
+- `archive/` — every kept policy generation, both skills
+- `results/benchmark.json`, `results/cleaning_benchmark.json` — measured
+  before/after, both skills
 
 ## Next steps
 
-- A second skill beyond repair, sharing the same learn-and-validate loop
 - Robustness: cross-seed benchmark, failure analysis, abstain when unsure
