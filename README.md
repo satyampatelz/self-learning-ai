@@ -84,8 +84,8 @@ two-bug programs — budget 40 tries each (beam search needs room):
 
 | Agent | Solved | Avg tries |
 |---|---|---|
-| Fresh (no learning) | 66/90 | 17.08 |
-| After learning (generation 7) | **85/90** | **11.18** |
+| Fresh (no learning) | 81/90 | 16.44 |
+| After learning (generation 7) | **87/90** | **11.27** |
 
 Raw numbers: `results/benchmark.json`. How it got here, honestly:
 generation 4 used one coarse context per program, and two later rounds
@@ -124,6 +124,7 @@ python3 -m selflearn.cli train --rounds 3
 python3 -m selflearn.cli test-clean   # cleaning: fresh vs trained
 python3 -m selflearn.cli train-clean --rounds 3
 python3 -m selflearn.cli status   # what it has learned
+python3 -m selflearn.cli robustness  # cross-seed + failures + abstention
 python3 -m unittest discover -s tests -v
 ```
 
@@ -161,13 +162,53 @@ python3 -m selflearn.cli clean \
 - `selflearn/tasks.py` — train/validation/held-out tasks, easy + hard families
 - `selflearn/cleaning.py` — second skill: rule induction from examples,
   same Policy + validation gate, batch update, false-rule penalty
+- `selflearn/robustness.py` — cross-seed benchmark, failure analysis,
+  confidence/abstention when checks do not pin down one fix
 - `selflearn/cli.py` — command line
 - `policy.json` — repair brain (generation 7, feature weights)
 - `cleaning_policy.json` — cleaning brain (generation 3)
 - `archive/` — every kept policy generation, both skills
 - `results/benchmark.json`, `results/cleaning_benchmark.json` — measured
   before/after, both skills
+- `results/cross_seed.json`, `results/failure_analysis.json`,
+  `results/abstention.json` — round 5 robustness measurements
+
+## Robustness (round 5)
+
+**Cross-seed.** The headline numbers above are one held-out seed. Across
+5 held-out seeds (`results/cross_seed.json`): easy trained **600/600**
+(fresh 496/600), hard trained **429/450** (fresh 395/450; per-seed
+84-87 of 90, so the headline seed was not lucky), cleaning 640/640
+(fresh 320/640; cleaning is seed-invariant because example features per
+family do not change with the seed -- stated in the results file).
+
+**Failure analysis found a real bug.** Every remaining wrong-variable
+failure had its winning single fix at rank 23 of 30 candidates, never
+reached: beam pair expansions were eating the budget before the single
+fixes were finished. Finishing all singles before the last pair tranche
+(and widening the beam 5 -> 8) lifted hard tasks cross-seed from
+414/450 to **429/450** trained and 312/450 to **395/450** fresh, same
+budget 40. What still fails (`results/failure_analysis.json`): only
+wrong-variable + boundary two-bug programs (14/35 solved); every other
+family is at 100% across the 5 seeds. The correct half-fix is usually
+not in the beam -- that is the known open weakness, not hidden.
+
+**Confidence / abstention.** A fix is only as trustworthy as the checks
+that judged it. Confidence = 1 / (number of single fixes passing the
+given checks) -- ambiguity measured directly, not a probability, and
+deliberately not derived from policy scores (measured: policy margins
+stay confident even when the chosen fix is wrong). Below 0.25 (more
+than 4 passing fixes; threshold chosen on validation, reported on
+held-out) the agent abstains and lists the alternatives instead of
+guessing. With only 1 check shown, the top fix is wrong on the full
+check set 27.9% of the time; abstaining below 0.25 cuts that to 6.7%
+at 48% coverage. With all 5 checks shown, coverage is 100% and no fix
+is wrong (`results/abstention.json`). `fix` mode does this with your
+asserts too: it refuses to write a fix your asserts do not pin down
+(`--allow-ambiguous` overrides, `--min-confidence` tunes it).
 
 ## Next steps
 
-- Robustness: cross-seed benchmark, failure analysis, abstain when unsure
+- Wrong-variable two-bug beam: get the correct half-fix into the beam
+  (unused-variable / duplicated-name features are the obvious signal)
+- Generalisation beyond these synthetic families is still unproven
