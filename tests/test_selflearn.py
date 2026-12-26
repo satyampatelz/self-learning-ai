@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from selflearn.agent import Policy, attempt, candidates, context_of
 from selflearn.learner import evaluate, train
-from selflearn.tasks import generate
+from selflearn.tasks import generate, generate_hard
 
 
 class TestSelfLearn(unittest.TestCase):
@@ -32,10 +32,52 @@ class TestSelfLearn(unittest.TestCase):
         fresh = evaluate(heldout, {})
         with tempfile.TemporaryDirectory() as tmp:
             policy = Policy(Path(tmp) / "policy.json")
-            train(policy, rounds=3, archive_dir=Path(tmp) / "archive")
+            train(policy, rounds=3, train_count=60,
+                 archive_dir=Path(tmp) / "archive")
             trained = evaluate(heldout, policy.scores)
             self.assertGreater(trained["solved"], fresh["solved"])
             self.assertGreaterEqual(policy.generation, 1)
+
+    def test_two_bug_repair_needs_beam_search(self):
+        # Arithmetic bug (// instead of *) AND boundary bug (> instead
+        # of >=): no single fix passes, beam search must combine two.
+        buggy = ("def payout(hours):\n    base = hours // 5\n"
+                 "    if hours > 10:\n        return base + 100\n"
+                 "    return base\n")
+        checks = [("payout(0)", 0), ("payout(2)", 10), ("payout(10)", 150),
+                  ("payout(11)", 155), ("payout(20)", 200)]
+        self.assertFalse(attempt(buggy, checks, {}, budget=6).success)
+        att = attempt(buggy, checks, {}, budget=40)
+        self.assertTrue(att.success)
+        self.assertEqual(len(att.winning_kinds), 2)
+
+    def test_wrong_variable_repair(self):
+        buggy = ("def total(price, qty, discount):\n"
+                 "    subtotal = price * qty\n"
+                 "    return subtotal - price\n")
+        checks = [("total(10, 3, 5)", 25), ("total(20, 2, 0)", 40),
+                  ("total(5, 4, 3)", 17)]
+        att = attempt(buggy, checks, {}, budget=40)
+        self.assertTrue(att.success)
+        self.assertEqual(att.winning_kinds, ["var_swap"])
+
+    def test_nested_negated_condition_repair(self):
+        buggy = ("def grade(score, attendance):\n"
+                 "    if not score >= 40:\n"
+                 "        if attendance >= 75:\n            return 2\n"
+                 "        return 1\n    return 0\n")
+        checks = [("grade(50, 80)", 2), ("grade(50, 50)", 1),
+                  ("grade(30, 90)", 0), ("grade(40, 75)", 2)]
+        att = attempt(buggy, checks, {}, budget=40)
+        self.assertTrue(att.success)
+        self.assertEqual(att.winning_kinds, ["negate_condition"])
+
+    def test_hard_tasks_cover_two_bug_family(self):
+        hard = generate_hard("heldout", 30, seed=3007)
+        kinds = {t.bug_kind for t in hard}
+        self.assertIn("var_swap", kinds)
+        self.assertIn("negate_condition", kinds)
+        self.assertTrue(any("+" in k for k in kinds))
 
     def test_splits_are_disjoint(self):
         train_names = {t.name for t in generate("train", 40, seed=8)}
