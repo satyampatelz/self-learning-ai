@@ -12,6 +12,7 @@ import ast
 import copy
 import functools
 import json
+import math
 import subprocess
 import sys
 import tempfile
@@ -41,6 +42,10 @@ class Candidate:
     node_index: int
     detail: str
     code: str
+    # Where in the program this fix applies, e.g. "loc:in_range" for a
+    # constant inside range(...), "loc:condition_negated" for an if whose
+    # test already starts with `not`. The policy learns per location too.
+    features: tuple[str, ...] = ()
 
 
 @dataclass
@@ -50,6 +55,8 @@ class Attempt:
     tried: list[str] = field(default_factory=list)   # kinds, in order tried
     winning_kind: str | None = None                  # "+"-joined if two fixes
     winning_kinds: list[str] = field(default_factory=list)
+    winning_features: list[tuple[str, ...]] = field(default_factory=list)
+    failed: list[tuple[str, tuple[str, ...]]] = field(default_factory=list)
 
 
 @functools.lru_cache(maxsize=4096)
@@ -79,6 +86,72 @@ def _local_names(tree: ast.AST) -> list[str]:
     return names
 
 
+@functools.lru_cache(maxsize=4096)
+def features_of(code: str) -> tuple[str, ...]:
+    """Structural features of a program (round 3: feature-based policy).
+
+    The old policy had one coarse context per program (bool/loop/compare/
+    arith), so learning "negate the condition" for nested-if programs also
+    disturbed plain comparison programs -- two generations rolled back
+    because of exactly that. Now the policy holds a weight per
+    (feature, fix kind) and a candidate's score is the sum over the
+    features present, so similar programs share what they should and
+    differ where they must. The coarse context stays as one feature
+    ("ctx:...") so old policy files migrate without losing what they
+    learned. No feature reveals the bug label.
+    """
+    tree = ast.parse(code)
+    nodes = list(ast.walk(tree))
+    feats = ["bias", f"ctx:{context_of(code)}"]
+    has_loop = any(isinstance(n, (ast.For, ast.While)) for n in nodes)
+    has_bool = any(isinstance(n, ast.BoolOp) for n in nodes)
+    has_if = any(isinstance(n, ast.If) for n in nodes)
+    if has_loop:
+        feats.append("has_loop")
+    if has_bool:
+        feats.append("has_bool")
+    if any(isinstance(n, ast.Compare) for n in nodes):
+        feats.append("has_compare")
+    if has_if:
+        feats.append("has_if")
+    # An if inside another if: the nested-condition family.
+    if any(isinstance(child, ast.If)
+           for n in nodes if isinstance(n, ast.If)
+           for child in ast.walk(n) if child is not n):
+        feats.append("nested_if")
+    if any(isinstance(n, ast.AugAssign) for n in nodes):
+        feats.append("has_augassign")
+    if any(isinstance(n, ast.BinOp) for n in nodes):
+        feats.append("has_arith")
+    if any(isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not)
+           for n in nodes):
+        feats.append("has_not")
+    if any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+           and n.func.id == "range" for n in nodes):
+        feats.append("range_call")
+    if any(isinstance(n, ast.Compare)
+           and any(isinstance(x, ast.Constant)
+                   for x in [n.left, *n.comparators]) for n in nodes):
+        feats.append("const_compare")
+    names = _local_names(tree)
+    if len(names) >= 4:
+        feats.append("many_vars")   # wrong-variable bugs live here
+    elif len(names) <= 2:
+        feats.append("few_vars")
+    if sum(isinstance(n, ast.Return) for n in nodes) >= 2:
+        feats.append("multi_return")
+    if not (has_loop or has_bool or has_if):
+        feats.append("plain")
+    return tuple(feats)
+
+
+def _ancestors(node: ast.AST, parents: dict[int, ast.AST]):
+    current = parents.get(id(node))
+    while current is not None:
+        yield current
+        current = parents.get(id(current))
+
+
 @functools.lru_cache(maxsize=8192)
 def candidates(code: str) -> tuple[Candidate, ...]:
     """Every single-change repair the agent knows how to try.
@@ -89,10 +162,70 @@ def candidates(code: str) -> tuple[Candidate, ...]:
     names = _local_names(tree)
     out: list[Candidate] = []
 
+    parents: dict[int, ast.AST] = {}
+    for parent in nodes:
+        for child in ast.iter_child_nodes(parent):
+            parents[id(child)] = parent
+
+    def loc_features(node: ast.AST) -> tuple[str, ...]:
+        """Where this fix sits: inside a condition, a return, range(...),
+        under a `not`, ... Learned separately from program features, so
+        e.g. const+1 inside range() can score high while const+1 in a
+        comparison scores low."""
+        feats: list[str] = []
+        child, current = node, parents.get(id(node))
+        while current is not None:
+            if isinstance(current, (ast.If, ast.While)) and child is current.test:
+                feats.append("loc:in_condition")
+            elif isinstance(current, ast.Return):
+                feats.append("loc:in_return")
+            elif isinstance(current, ast.Assign):
+                feats.append("loc:in_assign")
+            elif isinstance(current, ast.AugAssign):
+                feats.append("loc:in_augassign")
+            elif (isinstance(current, ast.Call)
+                  and isinstance(current.func, ast.Name)
+                  and current.func.id == "range" and child in current.args):
+                feats.append("loc:in_range")
+            elif isinstance(current, ast.Compare):
+                feats.append("loc:in_compare")
+            elif isinstance(current, ast.BoolOp):
+                feats.append("loc:in_boolop")
+            elif isinstance(current, ast.BinOp):
+                feats.append("loc:in_binop")
+            if isinstance(current, ast.UnaryOp) and isinstance(current.op, ast.Not):
+                feats.append("loc:under_not")
+            child, current = current, parents.get(id(current))
+        if isinstance(node, (ast.If, ast.While)):
+            negated = (isinstance(node.test, ast.UnaryOp)
+                       and isinstance(node.test.op, ast.Not))
+            feats.append("loc:condition_negated" if negated
+                         else "loc:condition_plain")
+            if any(isinstance(a, ast.If) for a in _ancestors(node, parents)):
+                feats.append("loc:nested_if_node")
+        # The operator/direction being changed is itself a feature:
+        # flipping `>` is a different lesson from flipping `==`, and
+        # `-=` in a loop accumulator is suspicious in a way `+=` is not.
+        if isinstance(node, ast.Compare) and len(node.ops) == 1:
+            feats.append(f"loc:compare_{type(node.ops[0]).__name__}")
+        elif isinstance(node, ast.BoolOp):
+            feats.append(f"loc:bool_{type(node.op).__name__}")
+        elif isinstance(node, ast.BinOp):
+            feats.append(f"loc:binop_{type(node.op).__name__}")
+        elif isinstance(node, ast.AugAssign):
+            feats.append(f"loc:augassign_{type(node.op).__name__}")
+        elif isinstance(node, ast.Constant) and isinstance(node.value, int):
+            if node.value == 0:
+                feats.append("loc:const_zero")
+            elif node.value == 1:
+                feats.append("loc:const_one")
+        return tuple(dict.fromkeys(feats))
+
     def emit(kind: str, idx: int, detail: str, mutate, undo) -> None:
         # Mutate the shared tree, unparse, then restore. Deep-copying the
         # whole AST per candidate was the training bottleneck.
         target = nodes[idx]
+        feats = loc_features(target)
         mutate(target)
         try:
             code = ast.unparse(tree)
@@ -100,7 +233,7 @@ def candidates(code: str) -> tuple[Candidate, ...]:
             return
         finally:
             undo(target)
-        out.append(Candidate(kind, idx, detail, code))
+        out.append(Candidate(kind, idx, detail, code, feats))
 
     for idx, node in enumerate(nodes):
         if isinstance(node, ast.Compare) and len(node.ops) == 1 and type(node.ops[0]) in _COMPARE_FLIP:
@@ -158,11 +291,44 @@ def candidates(code: str) -> tuple[Candidate, ...]:
     return tuple(unique)
 
 
-def order_candidates(cands, context: str, policy: dict) -> list[Candidate]:
-    """Policy = learned score per (context, mutation kind). Unseen kinds
-    score 0, so a fresh agent tries repairs in a fixed, dumb order."""
-    scores = policy.get(context, {})
-    return sorted(cands, key=lambda c: (-scores.get(c.kind, 0.0), c.node_index, c.kind))
+_LEGACY_CONTEXTS = {"bool", "loop", "compare", "arith"}
+
+
+def _as_features(features) -> tuple[str, ...]:
+    """Accept a feature tuple, or a legacy coarse-context string."""
+    if isinstance(features, str):
+        return (f"ctx:{features}",) if features in _LEGACY_CONTEXTS else (features,)
+    return tuple(features)
+
+
+def candidate_score(cand: Candidate, features, policy: dict) -> float:
+    """Sum of learned weights over program features + fix location."""
+    total = 0.0
+    for feat in dict.fromkeys([*_as_features(features), *cand.features]):
+        total += policy.get(feat, {}).get(cand.kind, 0.0)
+    return total
+
+
+def kind_scores(code: str, policy: dict) -> dict[str, float]:
+    """Best score per fix kind for this program. Active learning uses the
+    gap between the top two kinds as the agent's uncertainty."""
+    feats = features_of(code)
+    best: dict[str, float] = {}
+    for cand in candidates(code):
+        score = candidate_score(cand, feats, policy)
+        if cand.kind not in best or score > best[cand.kind]:
+            best[cand.kind] = score
+    return best
+
+
+def order_candidates(cands, features, policy: dict) -> list[Candidate]:
+    """Policy = learned weight per (feature, mutation kind); a candidate
+    scores the sum over the program's features and its own location.
+    Unseen kinds score 0, so a fresh agent tries repairs in a fixed,
+    dumb order."""
+    feats = _as_features(features)
+    return sorted(cands, key=lambda c: (-candidate_score(c, feats, policy),
+                                        c.node_index, c.kind))
 
 
 SAFE_BUILTINS = {"range": range, "len": len, "sum": sum, "min": min,
@@ -212,12 +378,25 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
     """
     if score(code) == total:
         return Attempt(True, code, [], None, [])
-    context = context_of(code)
-    ordered = order_candidates(candidates(code), context, policy)
+    feats = features_of(code)
+    ordered = order_candidates(candidates(code), feats, policy)
     tried: list[str] = []
+    tried_cands: list[Candidate] = []
     seen = {code}
     evaluated: list[tuple[int, int, Candidate]] = []  # (passed, rank, cand)
     next_single = 0
+
+    def finish(fixed_code: str, winning: list[Candidate]) -> Attempt:
+        kinds = [c.kind for c in winning]
+        winning_ids = {id(c) for c in winning}
+        return Attempt(True, fixed_code, tried, "+".join(kinds), kinds,
+                       [c.features for c in winning],
+                       [(c.kind, c.features) for c in tried_cands
+                        if id(c) not in winning_ids])
+
+    def failure() -> Attempt:
+        return Attempt(False, None, tried, None, [], [],
+                       [(c.kind, c.features) for c in tried_cands])
 
     def try_singles(limit: int) -> Attempt | None:
         nonlocal next_single
@@ -229,14 +408,15 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
                 continue
             passed = score(cand.code)
             tried.append(cand.kind)
+            tried_cands.append(cand)
             seen.add(cand.code)
             if passed == total:
-                return Attempt(True, cand.code, tried, cand.kind, [cand.kind])
+                return finish(cand.code, [cand])
             evaluated.append((passed, rank, cand))
         return None
 
     if budget <= 6:
-        return try_singles(budget) or Attempt(False, None, tried, None, [])
+        return try_singles(budget) or failure()
 
     # Stage A: first slice of single fixes.
     result = try_singles(min(len(ordered), max(6, budget // 4)))
@@ -255,7 +435,8 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
             continue
         per_kind[cand.kind] = per_kind.get(cand.kind, 0) + 1
         beam.append(cand)
-    expansions = [order_candidates(candidates(c.code), context, policy)
+    expansions = [order_candidates(candidates(c.code),
+                                   features_of(c.code), policy)
                   for c in beam]
     pairs: list[tuple[Candidate, Candidate]] = []
     for pos in range(max((len(e) for e in expansions), default=0)):
@@ -272,10 +453,10 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
             if cand2.code in seen:
                 continue
             tried.append(cand2.kind)
+            tried_cands.append(cand2)
             seen.add(cand2.code)
             if score(cand2.code) == total:
-                kinds = [cand.kind, cand2.kind]
-                return Attempt(True, cand2.code, tried, "+".join(kinds), kinds)
+                return finish(cand2.code, [cand, cand2])
         return None
 
     # Stage B: beam expansions (all remaining budget if no singles left).
@@ -292,7 +473,7 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
     if result:
         return result
     result = try_singles(budget)
-    return result or Attempt(False, None, tried, None, [])
+    return result or failure()
 
 
 def attempt(code: str, checks: list[tuple[str, object]], policy: dict,
@@ -324,38 +505,75 @@ def attempt_with_assert_file(code: str, assert_code: str, policy: dict,
 
 
 class Policy:
-    """The agent's learned brain: scores + generation history on disk."""
+    """The agent's learned brain: feature weights + generation history.
+
+    scores[feature][kind] = weight. A legacy policy file (one coarse
+    context per program) migrates on load: its "bool"/"loop"/... scores
+    become the "ctx:bool"/"ctx:loop"/... feature weights, so nothing it
+    learned is lost and new feature weights start at zero.
+    """
 
     def __init__(self, path: str | Path = "policy.json"):
         self.path = Path(path)
         if self.path.exists():
             data = json.loads(self.path.read_text())
-            self.scores: dict = data.get("scores", {})
+            raw: dict = data.get("scores", {})
+            self.scores = {
+                (f"ctx:{key}" if key in _LEGACY_CONTEXTS else key): value
+                for key, value in raw.items()
+            }
             self.generation: int = data.get("generation", 0)
             self.history: list = data.get("history", [])
         else:
             self.scores, self.generation, self.history = {}, 0, []
 
-    def learn_from(self, context: str, att: Attempt) -> None:
+    def _update(self, feature: str, kind: str, delta: float) -> None:
+        # Weights are capped: without a cap, an old generation's weight
+        # drowns out a newly learned kind of fix forever, and the agent
+        # stops adapting. Migrated ctx: weights keep their wider cap.
+        cap = 10.0 if feature.startswith("ctx:") else 3.0
+        weights = self.scores.setdefault(feature, {})
+        weights[kind] = round(
+            max(-cap / 2, min(cap, weights.get(kind, 0.0) + delta)), 4)
+
+    def learn_from(self, features, att: Attempt) -> None:
         """Reward the fix that worked; lightly penalise kinds that were
-        tried first and failed. This is the actual learning step."""
+        tried first and failed. This is the actual learning step.
+
+        The reward is spread over the program's features (scaled by
+        1/sqrt(n) so programs with many features do not learn faster),
+        plus a stronger update on the winning fix's location features --
+        "const+1 inside range()" is a sharper lesson than "const+1 in a
+        program that happens to contain a loop".
+        """
         if not att.success or not att.winning_kinds:
             return
-        ctx = self.scores.setdefault(context, {})
+        feats = list(dict.fromkeys(_as_features(features)))
+        scale = 1.0 / math.sqrt(len(feats)) if feats else 1.0
         # Penalise each failed kind once (beam search may try a kind
         # many times; counting every try would swamp the reward).
-        # Scores are capped: without a cap, an old generation's score
-        # (e.g. compare_flip at 90) drowns out a newly learned kind of
-        # fix forever, and the agent stops adapting.
         for kind in sorted(set(att.tried) - set(att.winning_kinds)):
-            ctx[kind] = round(max(-5.0, ctx.get(kind, 0.0) - 0.15), 4)
+            for feat in feats:
+                self._update(feat, kind, -0.15 * scale)
         for kind in att.winning_kinds:
-            ctx[kind] = round(min(10.0, ctx.get(kind, 0.0) + 1.0), 4)
+            for feat in feats:
+                self._update(feat, kind, 1.0 * scale)
+        for kind, loc_feats in zip(att.winning_kinds, att.winning_features):
+            for feat in loc_feats:
+                self._update(feat, kind, 0.6)
+        seen_failed: set[tuple[str, str]] = set()
+        for kind, loc_feats in att.failed:
+            if kind in att.winning_kinds:
+                continue
+            for feat in loc_feats:
+                if (kind, feat) not in seen_failed:
+                    seen_failed.add((kind, feat))
+                    self._update(feat, kind, -0.08)
 
     def save(self) -> None:
         self.path.write_text(json.dumps(
-            {"generation": self.generation, "scores": self.scores,
-             "history": self.history}, indent=2) + "\n")
+            {"format": "feature-v2", "generation": self.generation,
+             "scores": self.scores, "history": self.history}, indent=2) + "\n")
 
     def snapshot(self) -> dict:
         return copy.deepcopy(self.scores)

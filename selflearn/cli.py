@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from .agent import Policy, attempt_with_assert_file, context_of
+from .agent import Policy, attempt_with_assert_file, features_of
 from .learner import HARD_BUDGET, benchmark, evaluate, train
 from .tasks import generate, generate_hard
 
@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
         out = Path(args.file).with_suffix(".fixed.py")
         out.write_text(att.code + "\n")
         # Learn from this real fix too, so the next file is easier.
-        policy.learn_from(context_of(code), att)
+        policy.learn_from(features_of(code), att)
         policy.save()
         print(f"Fixed in {len(att.tried)} tries (winning fix: {att.winning_kind}).")
         print(f"Written to {out}. Agent learned from this and updated policy.json.")
