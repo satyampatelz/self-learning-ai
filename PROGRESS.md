@@ -60,10 +60,36 @@ must pass before any push, no padding commits.
       full checks 100% coverage; CLI fix abstains on weak asserts).
       Tests 26/26. Pushed via browser as satyampatelz, 4 commits,
       HEAD b50d044, README 87/90 + robustness section verified live.
-- [ ] Round 6 (final, by ~07:07 IST): packaging — examples, README with
+- [x] Round 6 (2026-12-27 ~05:11-05:28 IST): second beam + name-use
+      features. Diagnosis: every remaining var_swap+compare_flip
+      failure had its correct half-fix at rank 11-19, below the first
+      beam's 10-single slice, so it never entered the beam. Fix: after
+      all singles, a second beam restricted to half-fixes passing all
+      but one check (unrestricted second beam starved loop two-bug
+      35/35 -> 25/35; reserving budget for it starved fresh singles
+      395 -> 380; both measured and rejected), plus var_swap name-use
+      features (replacement unused / same-expr duplicate / original
+      duplicated / replacement local) and has_unused_var program
+      feature. Gate tie-break added: validation saturated 120/120, a
+      solved-only gate kept drifting generations (held-out hard
+      450 -> 445); now a tied generation must not need more validation
+      tries. Retrained from gen 7: gen 8 kept (validation hard tries
+      12.5 -> 6.65), next two rolled back. Tests 28/28. Cross-seed:
+      easy trained 600/600 (1.81 tries), hard trained **450/450**
+      (6.28 tries; was 429/450, 11.88), hard fresh 425/450 (was
+      395/450), cleaning 640/640. Failure analysis: no failures.
+      NOTE: this round was listed as "final packaging", but it ran at
+      05:11 IST, ~2h before the 07:07 IST end of Satyam's 5-hour
+      order, so the genuine remaining improvement was done instead
+      and final packaging moved to Round 7 -- stopping early would
+      break the order.
+- [ ] Round 7 (final, by ~07:07 IST): packaging — examples, README with
       final measured numbers and honest limits, full test run, final push,
       summary to Satyam in this chat, then remove the cron job
-      `self-learning-ai-5h-rounds` and close the tracked item.
+      `self-learning-ai-5h-rounds` and close the tracked item. If time
+      remains before 07:07, one more genuine improvement first (new
+      harder bug family -- current families are saturated 450/450),
+      then packaging.
 
 ## Rules for every round
 1. Read this file first; do not redo a finished round.

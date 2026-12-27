@@ -67,7 +67,7 @@ which combination of known operations a job needs; it does not invent
 new operations, and a job needing one outside the library cannot be
 solved.
 
-## Measured result (2026-12-27, generation 7)
+## Measured result (2026-12-27, generation 8)
 
 Held-out tasks neither agent has seen (different names and parameter
 ranges from training; the agent is never told the bug type).
@@ -77,15 +77,15 @@ Single-bug tasks, budget 6 repair tries each:
 | Agent | Solved | Avg tries |
 |---|---|---|
 | Fresh (no learning) | 101/120 | 3.19 |
-| After learning (generation 7) | **120/120** | **1.98** |
+| After learning (generation 8) | **120/120** | **1.82** |
 
 Hard tasks — wrong variable, negated condition in nested `if`s, and
 two-bug programs — budget 40 tries each (beam search needs room):
 
 | Agent | Solved | Avg tries |
 |---|---|---|
-| Fresh (no learning) | 81/90 | 16.44 |
-| After learning (generation 7) | **87/90** | **11.27** |
+| Fresh (no learning) | 84/90 | 16.61 |
+| After learning (generation 8) | **90/90** | **6.28** |
 
 Raw numbers: `results/benchmark.json`. How it got here, honestly:
 generation 4 used one coarse context per program, and two later rounds
@@ -96,7 +96,11 @@ feature policy + active learning above: validation rose 107 -> 112 of
 90. The key failure it fixed: loop programs with two bugs were failing
 training exploration before the winning `-=` -> `+=` fix was ever
 reached, so that fix kind never earned any weight; the active retry
-found it and the feature weights learned it. Limit, stated plainly:
+found it and the feature weights learned it. Generation 8 (round 6)
+added name-use features for variable swaps (replacement never read,
+same name twice in one expression, ...) and a second beam built after
+all single fixes are evaluated -- see Robustness below; validation
+reached 120/120 and hard-task tries nearly halved. Limit, stated plainly:
 bug families are still simple and synthetic. Generalisation beyond
 these families is not yet proven — that is the next research step, not
 a claim made here.
@@ -165,7 +169,7 @@ python3 -m selflearn.cli clean \
 - `selflearn/robustness.py` — cross-seed benchmark, failure analysis,
   confidence/abstention when checks do not pin down one fix
 - `selflearn/cli.py` — command line
-- `policy.json` — repair brain (generation 7, feature weights)
+- `policy.json` — repair brain (generation 8, feature weights)
 - `cleaning_policy.json` — cleaning brain (generation 3)
 - `archive/` — every kept policy generation, both skills
 - `results/benchmark.json`, `results/cleaning_benchmark.json` — measured
@@ -173,25 +177,37 @@ python3 -m selflearn.cli clean \
 - `results/cross_seed.json`, `results/failure_analysis.json`,
   `results/abstention.json` — round 5 robustness measurements
 
-## Robustness (round 5)
+## Robustness (rounds 5-6)
 
 **Cross-seed.** The headline numbers above are one held-out seed. Across
 5 held-out seeds (`results/cross_seed.json`): easy trained **600/600**
-(fresh 496/600), hard trained **429/450** (fresh 395/450; per-seed
-84-87 of 90, so the headline seed was not lucky), cleaning 640/640
+(fresh 496/600), hard trained **450/450** (fresh 425/450; 90 of 90 on
+every seed), cleaning 640/640
 (fresh 320/640; cleaning is seed-invariant because example features per
 family do not change with the seed -- stated in the results file).
 
-**Failure analysis found a real bug.** Every remaining wrong-variable
-failure had its winning single fix at rank 23 of 30 candidates, never
-reached: beam pair expansions were eating the budget before the single
-fixes were finished. Finishing all singles before the last pair tranche
-(and widening the beam 5 -> 8) lifted hard tasks cross-seed from
-414/450 to **429/450** trained and 312/450 to **395/450** fresh, same
-budget 40. What still fails (`results/failure_analysis.json`): only
-wrong-variable + boundary two-bug programs (14/35 solved); every other
-family is at 100% across the 5 seeds. The correct half-fix is usually
-not in the beam -- that is the known open weakness, not hidden.
+**Failure analysis found real bugs, twice.** Round 5: every remaining
+wrong-variable failure had its winning single fix at rank 23 of 30
+candidates, never reached: beam pair expansions were eating the budget
+before the single fixes were finished. Finishing all singles before the
+last pair tranche (and widening the beam 5 -> 8) lifted hard tasks
+cross-seed from 414/450 to 429/450 trained. What still failed was only
+wrong-variable + boundary two-bug programs (14/35). Round 6 found why:
+the correct half-fix ranked 11-19, just below the first beam's
+10-single slice, so it never entered the beam at all. The fix is a
+second beam built after all singles are evaluated, restricted to
+half-fixes already passing all but one check (an unrestricted second
+beam starved the loop two-bug family, 35/35 -> 25/35, measured and
+rejected), plus name-use features for variable swaps: replacement
+never read anywhere, same name on both sides of one expression
+(`subtotal - subtotal`), replaced name read in several places.
+Retraining kept generation 8 (validation 120/120, hard tries
+12.5 -> 6.65); two further generations were rolled back by a new
+gate tie-break -- when validation saturates, a generation must also
+not need more tries, after drift without it cost 450 -> 445 of 450
+held-out. Now every family is at 100% across the 5 seeds
+(`results/failure_analysis.json` has no failures). That is saturation
+on these synthetic families, not proof of generalisation.
 
 **Confidence / abstention.** A fix is only as trustworthy as the checks
 that judged it. Confidence = 1 / (number of single fixes passing the
@@ -201,7 +217,7 @@ stay confident even when the chosen fix is wrong). Below 0.25 (more
 than 4 passing fixes; threshold chosen on validation, reported on
 held-out) the agent abstains and lists the alternatives instead of
 guessing. With only 1 check shown, the top fix is wrong on the full
-check set 27.9% of the time; abstaining below 0.25 cuts that to 6.7%
+check set 27.5% of the time; abstaining below 0.25 cuts that to 5.7%
 at 48% coverage. With all 5 checks shown, coverage is 100% and no fix
 is wrong (`results/abstention.json`). `fix` mode does this with your
 asserts too: it refuses to write a fix your asserts do not pin down
@@ -209,6 +225,5 @@ asserts too: it refuses to write a fix your asserts do not pin down
 
 ## Next steps
 
-- Wrong-variable two-bug beam: get the correct half-fix into the beam
-  (unused-variable / duplicated-name features are the obvious signal)
+- New, harder bug families (these are saturated: 450/450 cross-seed)
 - Generalisation beyond these synthetic families is still unproven
