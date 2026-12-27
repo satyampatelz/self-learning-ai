@@ -78,18 +78,44 @@ must pass before any push, no padding commits.
       easy trained 600/600 (1.81 tries), hard trained **450/450**
       (6.28 tries; was 429/450, 11.88), hard fresh 425/450 (was
       395/450), cleaning 640/640. Failure analysis: no failures.
+      Pushed via browser as satyampatelz, 6 commits, HEAD f926366,
+      README generation 8 / hard 90/90 verified live.
       NOTE: this round was listed as "final packaging", but it ran at
       05:11 IST, ~2h before the 07:07 IST end of Satyam's 5-hour
       order, so the genuine remaining improvement was done instead
       and final packaging moved to Round 7 -- stopping early would
       break the order.
-- [ ] Round 7 (final, by ~07:07 IST): packaging — examples, README with
-      final measured numbers and honest limits, full test run, final push,
-      summary to Satyam in this chat, then remove the cron job
-      `self-learning-ai-5h-rounds` and close the tracked item. If time
-      remains before 07:07, one more genuine improvement first (new
-      harder bug family -- current families are saturated 450/450),
-      then packaging.
+- [x] Round 7 (2026-12-27 ~05:56-06:58 IST): expert families --
+      operand order, comparison direction, min/max (3 new fix kinds).
+      Found negative transfer: gen-8 policy scored 0/90 on them
+      (saturated old-kind weights + legacy ctx cap 10 vs 3). Fixes,
+      all measured: one weight cap (3) for all features, checks strong
+      enough that coincidental var_swap fixes cannot pass (unique
+      winner verified per task), stratified active learning by
+      feature signature (fresh agent had learned only 1/3 families),
+      per-set gate floor, newest family trained last (interleaving
+      measured and rejected: expert validation stayed 0/45). Gen 9+10
+      kept, next rolled back. Tests 32/32. Held-out: easy 120/120
+      (1.57 tries), hard 90/90 (6.49), expert 90/90 (2.31; fresh
+      8.21, gen-8 0/90). Cross-seed trained: easy 600/600, hard
+      450/450, expert 450/450, cleaning 640/640. Fresh hard fell
+      84 -> 76/90 (bigger search space, stated in README). Pushed via
+      browser as satyampatelz, 6 commits, HEAD b3085e4, README
+      generation-10 expert table verified live.
+- [x] Round 8 (final, 2026-12-27 ~06:58-07:10 IST): packaging —
+      verified examples (discount 3 tries, two-bug allowed 19 tries,
+      operand-order remaining 2 tries, cleaning 2 tries; a
+      range(1, n) -> range(1, n + 1) demo failed honestly — fixes
+      mutate existing tokens, no insertions yet — and that limit is
+      now stated in examples/README.md and README), README final
+      summary + honest limits, full test run 32/32, benchmark
+      re-measured (easy 120/120, hard 90/90, expert 90/90, cleaning
+      128/128, generation 10). Pushed via browser as satyampatelz,
+      2 commits, HEAD 357bd4d (examples 8d88255), README final
+      summary + examples folder verified live. Cron job
+      `self-learning-ai-5h-rounds` removed and tracked item closed
+      at the end of this round. 5-hour build complete; Satyam's
+      real test/verdict pending.
 
 ## Rules for every round
 1. Read this file first; do not redo a finished round.
