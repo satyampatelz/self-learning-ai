@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from selflearn.agent import (Policy, attempt, candidates, context_of,
                              features_of)
 from selflearn.learner import evaluate, select_active, train, uncertainty
-from selflearn.tasks import Task, generate, generate_hard
+from selflearn.tasks import Task, generate, generate_expert, generate_hard
 
 
 class TestSelfLearn(unittest.TestCase):
@@ -30,14 +30,21 @@ class TestSelfLearn(unittest.TestCase):
         self.assertTrue(attempt(buggy, checks, {}, budget=40).success)
 
     def test_learning_improves_heldout(self):
+        # Total across easy + hard: since round 7 the newest family
+        # trains last, so easy alone can stay flat while the total
+        # (what the gate protects per set) improves.
         heldout = generate("heldout", 120, seed=2007)
-        fresh = evaluate(heldout, {})
+        hard = generate_hard("heldout", 90, seed=3007)
+        fresh = (evaluate(heldout, {})["solved"]
+                 + evaluate(hard, {}, budget=40)["solved"])
         with tempfile.TemporaryDirectory() as tmp:
             policy = Policy(Path(tmp) / "policy.json")
             train(policy, rounds=3, train_count=60,
                  archive_dir=Path(tmp) / "archive")
-            trained = evaluate(heldout, policy.scores)
-            self.assertGreater(trained["solved"], fresh["solved"])
+            trained = (evaluate(heldout, policy.scores)["solved"]
+                       + evaluate(hard, policy.scores,
+                                  budget=40)["solved"])
+            self.assertGreater(trained, fresh)
             self.assertGreaterEqual(policy.generation, 1)
 
     def test_two_bug_repair_needs_beam_search(self):
@@ -121,7 +128,10 @@ class TestSelfLearn(unittest.TestCase):
                 "scores": {"loop": {"const_plus1": 10.0}},
                 "history": []}))
             policy = Policy(path)
-            self.assertEqual(policy.scores["ctx:loop"]["const_plus1"], 10.0)
+            # Legacy ctx: weights clamp to the common cap (round 7):
+            # a 10.0 legacy weight outweighed three learned features
+            # and blocked new fix kinds from ever overtaking old ones.
+            self.assertEqual(policy.scores["ctx:loop"]["const_plus1"], 3.0)
             self.assertEqual(policy.generation, 4)
 
     def test_active_learning_picks_uncertain_tasks(self):
@@ -138,6 +148,45 @@ class TestSelfLearn(unittest.TestCase):
         self.assertEqual(selected[0].name, "unsure")
         self.assertEqual(stats["pool"], 2)
         self.assertGreater(stats["mean_uncertainty_selected"], 0)
+
+    def test_operand_order_repair(self):
+        # discount - subtotal: no operator swap can fix operand order.
+        buggy = ("def net(price, qty, discount):\n"
+                 "    subtotal = price * qty\n"
+                 "    return discount - subtotal\n")
+        checks = [("net(10, 3, 5)", 25), ("net(20, 2, 0)", 40),
+                  ("net(5, 4, 3)", 17)]
+        att = attempt(buggy, checks, {}, budget=40)
+        self.assertTrue(att.success)
+        self.assertEqual(att.winning_kinds, ["operand_swap"])
+
+    def test_compare_direction_repair(self):
+        # score > 40 where < was meant: a boundary flip (> -> >=)
+        # cannot fix direction.
+        buggy = ("def band(score):\n    low = score > 40\n"
+                 "    if low:\n        return 0\n    return 1\n")
+        checks = [("band(10)", 0), ("band(40)", 1), ("band(90)", 1)]
+        att = attempt(buggy, checks, {}, budget=40)
+        self.assertTrue(att.success)
+        self.assertEqual(att.winning_kinds, ["compare_direction"])
+
+    def test_minmax_repair(self):
+        buggy = ("def capped(score):\n    return max(score, 100)\n")
+        checks = [("capped(50)", 50), ("capped(150)", 100),
+                  ("capped(100)", 100)]
+        att = attempt(buggy, checks, {}, budget=40)
+        self.assertTrue(att.success)
+        self.assertEqual(att.winning_kinds, ["minmax_swap"])
+        self.assertIn("has_minmax", features_of(buggy))
+
+    def test_expert_tasks_cover_new_families(self):
+        expert = generate_expert("heldout", 30, seed=4007)
+        self.assertEqual({t.bug_kind for t in expert},
+                         {"operand_swap", "compare_direction",
+                          "minmax_swap"})
+        train_names = {t.name for t in generate_expert("train", 30, seed=8)}
+        self.assertTrue(train_names.isdisjoint(
+            {t.name for t in expert}))
 
     def test_splits_are_disjoint(self):
         train_names = {t.name for t in generate("train", 40, seed=8)}

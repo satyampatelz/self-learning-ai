@@ -106,9 +106,10 @@ class TestRobustness(unittest.TestCase):
 
     def test_cross_seed_structure_and_summary(self):
         result = cross_seed_benchmark(seeds=[7], easy_count=24,
-                                      hard_count=18, clean_count=32)
+                                      hard_count=18, expert_count=18,
+                                      clean_count=32)
         self.assertEqual(result["seeds"], [7])
-        for name in ("easy", "hard", "cleaning"):
+        for name in ("easy", "hard", "expert", "cleaning"):
             summary = result["summary"][name]["trained"]
             self.assertEqual(summary["seeds"], 1)
             self.assertEqual(summary["solved_total"],
@@ -117,11 +118,12 @@ class TestRobustness(unittest.TestCase):
                                  summary["solved_max"])
 
     def test_failure_analysis_accounts_for_every_task(self):
-        result = failure_analysis(seeds=[7], easy_count=24, hard_count=18)
+        result = failure_analysis(seeds=[7], easy_count=24, hard_count=18,
+                                  expert_count=18)
         total = sum(b["tasks"] for b in result["per_bug_kind"].values())
-        self.assertEqual(total, 42)
+        self.assertEqual(total, 60)
         solved = sum(b["solved"] for b in result["per_bug_kind"].values())
-        self.assertEqual(solved + len(result["failures"]), 42)
+        self.assertEqual(solved + len(result["failures"]), 60)
         for failure in result["failures"]:
             self.assertIn("reason", failure)
 
