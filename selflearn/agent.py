@@ -138,6 +138,18 @@ def features_of(code: str) -> tuple[str, ...]:
         feats.append("many_vars")   # wrong-variable bugs live here
     elif len(names) <= 2:
         feats.append("few_vars")
+    # Name-use signals (round 6): a defined name that is never read, or
+    # one name read where two different names would be expected, is the
+    # classic fingerprint of a wrong-variable bug. These describe the
+    # program only -- they do not reveal which name is wrong.
+    load_counts: dict[str, int] = {}
+    for n in nodes:
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load):
+            load_counts[n.id] = load_counts.get(n.id, 0) + 1
+    if any(load_counts.get(name, 0) == 0 for name in names):
+        feats.append("has_unused_var")
+    if any(count >= 2 for count in load_counts.values()):
+        feats.append("has_duplicated_load")
     if sum(isinstance(n, ast.Return) for n in nodes) >= 2:
         feats.append("multi_return")
     if not (has_loop or has_bool or has_if):
@@ -221,11 +233,46 @@ def candidates(code: str) -> tuple[Candidate, ...]:
                 feats.append("loc:const_one")
         return tuple(dict.fromkeys(feats))
 
-    def emit(kind: str, idx: int, detail: str, mutate, undo) -> None:
+    # Name-use counts for var_swap candidate features (round 6).
+    load_counts: dict[str, int] = {}
+    arg_names: set[str] = set()
+    assigned_names: set[str] = set()
+    for n in nodes:
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load):
+            load_counts[n.id] = load_counts.get(n.id, 0) + 1
+        elif isinstance(n, ast.arg):
+            arg_names.add(n.arg)
+        elif isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+            assigned_names.add(n.id)
+
+    def var_features(node: ast.Name, other: str) -> tuple[str, ...]:
+        """Why this particular variable swap looks suspicious: the
+        replacement is never read anywhere (someone meant to use it),
+        the name being replaced is read in several places (one of those
+        reads may belong to another name), the same name appears on
+        both sides of one expression (`subtotal - subtotal`), or the
+        replacement is a computed local rather than a parameter."""
+        feats: list[str] = []
+        if load_counts.get(other, 0) == 0:
+            feats.append("loc:var_replacement_unused")
+        if load_counts.get(node.id, 0) >= 2:
+            feats.append("loc:var_original_duplicated")
+        if other in assigned_names and other not in arg_names:
+            feats.append("loc:var_replacement_local")
+        parent = parents.get(id(node))
+        if isinstance(parent, ast.BinOp):
+            sides = [parent.left, parent.right]
+            if any(isinstance(s, ast.Name) and s is not node
+                   and s.id == node.id for s in sides):
+                feats.append("loc:var_same_expr_duplicate")
+        return tuple(feats)
+
+    def emit(kind: str, idx: int, detail: str, mutate, undo,
+             extra_features: tuple[str, ...] = ()) -> None:
         # Mutate the shared tree, unparse, then restore. Deep-copying the
         # whole AST per candidate was the training bottleneck.
         target = nodes[idx]
-        feats = loc_features(target)
+        feats = loc_features(target) + extra_features
         mutate(target)
         try:
             code = ast.unparse(tree)
@@ -270,7 +317,8 @@ def candidates(code: str) -> tuple[Candidate, ...]:
                 if other != orig:
                     emit("var_swap", idx, f"use {other} instead of {orig}",
                          lambda t, o=other: setattr(t, "id", o),
-                         lambda t: setattr(t, "id", orig))
+                         lambda t: setattr(t, "id", orig),
+                         extra_features=var_features(node, other))
         if isinstance(node, (ast.If, ast.While)):
             orig = node.test
             def _negate(t, orig=orig):
@@ -376,7 +424,12 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
     kind cannot crowd out the rest; beam widened 5 -> 8 in round 5,
     which lifted the fresh agent cross-seed and left the trained
     agent unchanged) expanded round-robin with a second fix -> ALL
-    remaining single fixes -> remaining beam expansions.
+    remaining single fixes -> a SECOND beam built from every single
+    fix evaluated by then (round 6: the first beam only ever saw the
+    first slice, and failure analysis showed every remaining
+    two-bug failure had its correct half-fix ranked just below that
+    slice, so it never entered the beam at all) -> remaining pairs
+    and singles.
     """
     if score(code) == total:
         return Attempt(True, code, [], None, [])
@@ -425,26 +478,42 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
     if result:
         return result
 
-    # Build the beam and its round-robin second-fix pairs: every beam
-    # member's best second fix comes before any member's second-best,
-    # so one wrong half-fix cannot eat the whole remaining budget.
-    beam: list[Candidate] = []
-    per_kind: dict[str, int] = {}
-    for passed, rank, cand in sorted(evaluated, key=lambda e: (-e[0], e[1])):
-        if len(beam) >= 8:
-            break
-        if per_kind.get(cand.kind, 0) >= 3:
-            continue
-        per_kind[cand.kind] = per_kind.get(cand.kind, 0) + 1
-        beam.append(cand)
-    expansions = [order_candidates(candidates(c.code),
-                                   features_of(c.code), policy)
-                  for c in beam]
-    pairs: list[tuple[Candidate, Candidate]] = []
-    for pos in range(max((len(e) for e in expansions), default=0)):
-        for cand, cand_list in zip(beam, expansions):
-            if pos < len(cand_list):
-                pairs.append((cand, cand_list[pos]))
+    def build_pairs(exclude_codes: set[str],
+                    min_partial: int | None = None,
+                    ) -> list[tuple[Candidate, Candidate]]:
+        """Beam of the most promising half-fixes evaluated so far, and
+        its round-robin second-fix pairs: every beam member's best
+        second fix comes before any member's second-best, so one wrong
+        half-fix cannot eat the whole remaining budget. Candidates in
+        `exclude_codes` already had their expansions queued, and
+        `min_partial` (second beam only) keeps only half-fixes that
+        already pass nearly every check."""
+        beam: list[Candidate] = []
+        per_kind: dict[str, int] = {}
+        for passed, rank, cand in sorted(evaluated,
+                                         key=lambda e: (-e[0], e[1])):
+            if len(beam) >= 8:
+                break
+            if cand.code in exclude_codes:
+                continue
+            if min_partial is not None and passed < min_partial:
+                continue
+            if per_kind.get(cand.kind, 0) >= 3:
+                continue
+            per_kind[cand.kind] = per_kind.get(cand.kind, 0) + 1
+            beam.append(cand)
+        expansions = [order_candidates(candidates(c.code),
+                                       features_of(c.code), policy)
+                      for c in beam]
+        built: list[tuple[Candidate, Candidate]] = []
+        for pos in range(max((len(e) for e in expansions), default=0)):
+            for cand, cand_list in zip(beam, expansions):
+                if pos < len(cand_list):
+                    built.append((cand, cand_list[pos]))
+        return built
+
+    pairs = build_pairs(exclude_codes=set())
+    beamed_codes = {cand.code for cand, _ in pairs}
     next_pair = 0
 
     def try_pairs(limit: int) -> Attempt | None:
@@ -466,20 +535,44 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
     result = try_pairs(budget // 2 if singles_left else budget)
     if result:
         return result
-    # Stage C: ALL remaining single fixes before the last pair tranche
+    # Stage C: remaining single fixes before the last pair tranche
     # (pairs already had stage B). Round 5 failure analysis found the
     # old 3/4 cap starved single fixes: every var_swap failure had its
     # winning single fix at rank 23 of 30, never reached because pair
-    # expansions ate the budget first. Measured cross-seed, finishing
-    # the singles first beats reserving budget for more pairs.
+    # expansions ate the budget first. (Round 6 first tried reserving
+    # a slice of this stage for the second beam below; measured
+    # cross-seed that starved the fresh agent's singles, 395 -> 380
+    # of 450, so the singles keep the whole stage and the second beam
+    # uses whatever budget the singles leave -- in the failing family
+    # that is 6 tries, enough for its best second fix.)
     result = try_singles(budget)
     if result:
         return result
-    # Stage D: remaining beam expansions, then any singles still left.
+    # Stage D: second beam, built from ALL singles evaluated by now.
+    # The first beam only saw the stage-A slice; round 6 failure
+    # analysis showed every remaining two-bug failure had its correct
+    # half-fix at rank 11-19 -- just below that slice -- passing 4/5
+    # checks, so it never entered the beam. Its best second fix is
+    # tried within the first few pairs here. Only half-fixes passing
+    # all but one check earn a second-beam place: measured cross-seed,
+    # an unrestricted second beam solved the wrong-variable family
+    # but starved the loop two-bug family, whose correct pair sat in
+    # the first beam's leftover expansions (35/35 -> 25/35), while
+    # interleaving the two queues gave the fresh agent's gains back.
+    # A near-complete half-fix is strong evidence; the rest is not.
+    new_pairs = build_pairs(
+        exclude_codes=beamed_codes,
+        min_partial=total - 1 if total >= 3 else None)
+    if new_pairs:
+        pairs[next_pair:next_pair] = new_pairs
     result = try_pairs(budget)
     if result:
         return result
+    # Stage E: any singles the reserve held back, then leftover pairs.
     result = try_singles(budget)
+    if result:
+        return result
+    result = try_pairs(budget)
     return result or failure()
 
 

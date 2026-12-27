@@ -157,7 +157,17 @@ def train(policy: Policy, rounds: int = 3, train_count: int = 120,
         for task in hard_tasks:
             learn_task(task, budget=80)
         after = validate(policy.scores)
-        kept = after["solved"] >= before["solved"]
+        # Gate: more solved wins; on a tie (validation can saturate --
+        # round 6 reached 120/120, after which a solved-only gate kept
+        # every generation and the policy drifted, held-out hard
+        # 450 -> 445 of 450) the generation must also not need more
+        # tries on validation than the one it replaces.
+        def total_tries(result: dict) -> float:
+            return (result["easy"]["avg_tries"] * result["easy"]["tasks"]
+                    + result["hard"]["avg_tries"] * result["hard"]["tasks"])
+        kept = (after["solved"] > before["solved"]
+                or (after["solved"] == before["solved"]
+                    and total_tries(after) <= total_tries(before)))
         if kept:
             policy.generation += 1
             Path(archive_dir).mkdir(exist_ok=True)
