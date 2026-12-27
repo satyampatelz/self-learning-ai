@@ -7,10 +7,12 @@ import json
 from pathlib import Path
 
 from .agent import Policy, attempt, features_of, kind_scores
-from .tasks import Task, generate, generate_hard
+from .tasks import Task, generate, generate_expert, generate_hard
 
 BUDGET = 6  # repairs per task on the single-bug benchmark
 HARD_BUDGET = 40  # two-bug tasks need room for beam search; stated openly
+EXPERT_BUDGET = 20  # round 7 families: 82-151 candidates per program,
+                    # single bug, so 20 tries is ~15% of the search space
 POOL_FACTOR = 3   # active learning: generate 3x practice, train on the
                   # slice the agent is most uncertain about (plus a
                   # diverse remainder so it does not narrow too early)
@@ -32,13 +34,16 @@ def evaluate(tasks: list[Task], policy_scores: dict, budget: int = BUDGET) -> di
 
 
 def evaluate_all(policy_scores: dict, seed: int = 7) -> dict:
-    """Single-bug held-out (budget 6) plus hard held-out (budget 40)."""
+    """Single-bug held-out (budget 6), hard held-out (budget 40), and
+    expert held-out (round 7 families, budget 20)."""
     easy = evaluate(generate("heldout", 120, seed=seed + 2000), policy_scores)
     hard = evaluate(generate_hard("heldout", 90, seed=seed + 3000),
                     policy_scores, budget=HARD_BUDGET)
-    return {"easy": easy, "hard": hard,
-            "solved": easy["solved"] + hard["solved"],
-            "tasks": easy["tasks"] + hard["tasks"]}
+    expert = evaluate(generate_expert("heldout", 90, seed=seed + 4000),
+                      policy_scores, budget=EXPERT_BUDGET)
+    return {"easy": easy, "hard": hard, "expert": expert,
+            "solved": easy["solved"] + hard["solved"] + expert["solved"],
+            "tasks": easy["tasks"] + hard["tasks"] + expert["tasks"]}
 
 
 def uncertainty(code: str, policy_scores: dict) -> float:
@@ -67,14 +72,41 @@ def select_active(pool: list[Task], count: int,
         active_picked = len(ranked)
     else:
         active_picked = min(count, (7 * count + 9) // 10)  # ceil(70%)
-        rest = ranked[active_picked:]
+        # Stratify the active picks by program-feature signature,
+        # round-robin across signatures (most uncertain first within
+        # each). Without this, equal-uncertainty ties break by code
+        # text and one family can fill the whole active slice --
+        # round 7 measured a fresh agent learning only 1 of 3 expert
+        # families that way (validation expert 45 -> 15, gate rolled
+        # back every round). Signatures are program features, never
+        # the bug label.
+        groups: dict[tuple[str, ...], list[Task]] = {}
+        for task in ranked:
+            groups.setdefault(features_of(task.buggy_code), []).append(task)
+        group_order = sorted(
+            groups.values(),
+            key=lambda g: (-uncertainty(g[0].buggy_code, policy_scores),
+                           g[0].buggy_code))
+        active: list[Task] = []
+        depth = 0
+        while len(active) < active_picked:
+            progressed = False
+            for group in group_order:
+                if depth < len(group) and len(active) < active_picked:
+                    active.append(group[depth])
+                    progressed = True
+            if not progressed:
+                break
+            depth += 1
+        chosen = {id(task) for task in active}
+        rest = [task for task in ranked if id(task) not in chosen]
         need = count - active_picked
         if need > 0:
             step = len(rest) / need
             diverse = [rest[int(i * step)] for i in range(need)]
         else:
             diverse = []
-        selected = ranked[:active_picked] + diverse
+        selected = active + diverse
     def mean_unc(tasks: list[Task]) -> float:
         if not tasks:
             return 0.0
@@ -105,13 +137,16 @@ def train(policy: Policy, rounds: int = 3, train_count: int = 120,
           seed: int = 7, archive_dir: str | Path = "archive") -> list[dict]:
     validation_easy = generate("validation", 60, seed=seed + 1000)
     validation_hard = generate_hard("validation", 60, seed=seed + 1500)
+    validation_expert = generate_expert("validation", 45, seed=seed + 1750)
 
     def validate(scores: dict) -> dict:
         easy = evaluate(validation_easy, scores)
         hard = evaluate(validation_hard, scores, budget=HARD_BUDGET)
-        return {"easy": easy, "hard": hard,
-                "solved": easy["solved"] + hard["solved"],
-                "tasks": easy["tasks"] + hard["tasks"]}
+        expert = evaluate(validation_expert, scores, budget=EXPERT_BUDGET)
+        return {"easy": easy, "hard": hard, "expert": expert,
+                "solved": (easy["solved"] + hard["solved"]
+                           + expert["solved"]),
+                "tasks": easy["tasks"] + hard["tasks"] + expert["tasks"]}
 
     log = []
     for round_no in range(1, rounds + 1):
@@ -131,6 +166,15 @@ def train(policy: Policy, rounds: int = 3, train_count: int = 120,
                                    seed + 500 + round_no)
         hard_tasks, hard_stats = select_active(hard_pool, hard_count,
                                                policy.scores)
+        # Round 7 expert families train alongside, at half the easy
+        # count: enough to learn the three new fix kinds without the
+        # new families drowning the old ones in one round.
+        expert_count = train_count // 2
+        expert_pool = _practice_pool(generate_expert, expert_count,
+                                     seed + 750 + round_no)
+        expert_tasks, expert_stats = select_active(expert_pool,
+                                                   expert_count,
+                                                   policy.scores)
         recovered = 0
 
         def learn_task(task: Task, budget: int) -> None:
@@ -152,22 +196,39 @@ def train(policy: Policy, rounds: int = 3, train_count: int = 120,
                     recovered += 1
             policy.learn_from(features_of(task.buggy_code), att)
 
+        # Train in family blocks, newest family last (fine-tuning).
+        # Round 7 measured both orders: interleaving round-robin left
+        # expert validation at 0/45 after every round -- easy/hard
+        # tasks penalise the new fix kinds on shared features as fast
+        # as expert tasks reward them -- while an expert block alone
+        # reached 45/45 within 30 tasks and hard validation stayed
+        # 60/60. The gate's per-set floor is what protects the old
+        # families from the final block, not the ordering.
         for task in easy_tasks:
             learn_task(task, budget=60)
         for task in hard_tasks:
+            learn_task(task, budget=80)
+        for task in expert_tasks:
             learn_task(task, budget=80)
         after = validate(policy.scores)
         # Gate: more solved wins; on a tie (validation can saturate --
         # round 6 reached 120/120, after which a solved-only gate kept
         # every generation and the policy drifted, held-out hard
         # 450 -> 445 of 450) the generation must also not need more
-        # tries on validation than the one it replaces.
+        # tries on validation than the one it replaces. Round 7 adds a
+        # per-set floor: gains on a new family must not mask losses on
+        # an old one (the generation-8 policy scored 0/90 on the expert
+        # families, so expert gains alone could hide a hard regression).
         def total_tries(result: dict) -> float:
-            return (result["easy"]["avg_tries"] * result["easy"]["tasks"]
-                    + result["hard"]["avg_tries"] * result["hard"]["tasks"])
-        kept = (after["solved"] > before["solved"]
-                or (after["solved"] == before["solved"]
-                    and total_tries(after) <= total_tries(before)))
+            return sum(result[name]["avg_tries"] * result[name]["tasks"]
+                       for name in ("easy", "hard", "expert"))
+        no_regression = all(
+            after[name]["solved"] >= before[name]["solved"]
+            for name in ("easy", "hard", "expert"))
+        kept = no_regression and (
+            after["solved"] > before["solved"]
+            or (after["solved"] == before["solved"]
+                and total_tries(after) <= total_tries(before)))
         if kept:
             policy.generation += 1
             Path(archive_dir).mkdir(exist_ok=True)
@@ -181,6 +242,7 @@ def train(policy: Policy, rounds: int = 3, train_count: int = 120,
                  "validation_after": after, "kept": kept,
                  "generation": policy.generation,
                  "active_learning": {"easy": easy_stats, "hard": hard_stats,
+                                     "expert": expert_stats,
                                      "exploration_recovered": recovered}}
         policy.history.append(entry)
         log.append(entry)
@@ -190,10 +252,12 @@ def train(policy: Policy, rounds: int = 3, train_count: int = 120,
 
 def benchmark(seed: int = 7) -> dict:
     """Fresh agent vs trained agent on held-out tasks neither has seen:
-    single-bug tasks at budget 6 and hard tasks (wrong variable, nested
-    condition, two bugs) at budget 40."""
+    single-bug tasks at budget 6, hard tasks (wrong variable, nested
+    condition, two bugs) at budget 40, and expert tasks (operand order,
+    comparison direction, min/max) at budget 20."""
     heldout = generate("heldout", 120, seed=seed + 2000)
     hard_heldout = generate_hard("heldout", 90, seed=seed + 3000)
+    expert_heldout = generate_expert("heldout", 90, seed=seed + 4000)
     policy = Policy("policy.json")
     return {
         "heldout_tasks": len(heldout),
@@ -205,6 +269,14 @@ def benchmark(seed: int = 7) -> dict:
             "fresh_agent": evaluate(hard_heldout, {}, budget=HARD_BUDGET),
             "trained_agent": evaluate(hard_heldout, policy.scores,
                                       budget=HARD_BUDGET),
+        },
+        "expert": {
+            "heldout_tasks": len(expert_heldout),
+            "budget": EXPERT_BUDGET,
+            "fresh_agent": evaluate(expert_heldout, {},
+                                    budget=EXPERT_BUDGET),
+            "trained_agent": evaluate(expert_heldout, policy.scores,
+                                      budget=EXPERT_BUDGET),
         },
         "policy_generation": policy.generation,
     }

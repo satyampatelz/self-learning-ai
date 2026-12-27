@@ -219,3 +219,98 @@ def generate_hard(split: str, count: int, seed: int) -> list[Task]:
             buggy_code = second.code
         tasks.append(Task(name, buggy_code, checks, "+".join(bug_kinds)))
     return tasks
+
+
+# --- Expert families (round 7) ------------------------------------------
+# The easy+hard families saturated (450/450 cross-seed), so these need
+# fix kinds the agent did not have before round 7: operand order
+# (`discount - subtotal`), comparison direction (`score > limit` where
+# `<` was meant -- a boundary flip cannot fix it), and min/max confusion
+# (capping with max() instead of min()). Same split discipline: disjoint
+# parameter ranges and name suffixes; the bug label is never given out.
+
+def _make_expert(rng: random.Random, family: str,
+                 split: str) -> tuple[str, str, list, str] | None:
+    lo, hi = {"train": (2, 40), "validation": (41, 70), "heldout": (71, 120)}[split]
+    a, b = rng.randint(lo, hi), rng.randint(2, 9)
+    suffix = {"train": "a", "validation": "b", "heldout": "z"}[split]
+
+    if family == "operand":
+        name = f"net_{suffix}{a}"
+        code = (f"def {name}(price, qty, discount):\n"
+                f"    subtotal = price * qty\n"
+                f"    tax = subtotal // {b}\n"
+                f"    gross = subtotal + tax\n"
+                f"    saving = discount + qty\n"
+                f"    after = gross - saving\n"
+                f"    fee = qty * {b} + price\n"
+                f"    due = after - fee\n"
+                f"    return due + tax\n")
+        # Enough varied inputs that a coincidental wrong-variable fix
+        # cannot pass them all (measured: with 5 inputs it could, and
+        # training then rewarded var_swap for an operand bug).
+        inputs = [(a, 2, b), (10, 3, 5), (20, 1, 0), (5, 4, 3), (a, 1, a),
+                  (7, 5, 11), (30, 2, 7), (3, 9, 4)]
+        return name, code, inputs, "operand_swap"
+    if family == "direction":
+        name = f"band_{suffix}{a}"
+        threshold = a % 50 + 30
+        code = (f"def {name}(score, bonus):\n"
+                f"    total = score + bonus\n"
+                f"    low = total < {threshold}\n"
+                f"    high = total > {threshold + b * 10}\n"
+                f"    top = total > {threshold + b * 20}\n"
+                f"    if low:\n        return 0\n"
+                f"    if top:\n        return 3\n"
+                f"    if high:\n        return 2\n"
+                f"    return 1\n")
+        inputs = [(threshold - 6, 5), (threshold - 1, 0), (threshold, 0),
+                  (threshold - 4, 5), (threshold + b * 10 - 1, 0),
+                  (threshold + b * 10, 0), (threshold + b * 10 - 3, 4),
+                  (threshold + b * 20, 0), (threshold + b * 20 + 1, 0),
+                  (0, 0)]
+        return name, code, inputs, "compare_direction"
+    if family == "minmax":
+        name = f"capped_{suffix}{a}"
+        # Cap well above the floors in every split (train a is small;
+        # a cap below boosted's floor makes capped constant and lets
+        # spurious fixes pass -- measured). boosted's floor (b+10)
+        # must also exceed floored's (b), otherwise bypassing boosted
+        # with a wrong-variable fix passes every check.
+        cap = a + 60
+        code = (f"def {name}(score, bonus, penalty):\n"
+                f"    total = score + bonus - penalty\n"
+                f"    boosted = max(total, {b + 10})\n"
+                f"    capped = min(boosted, {cap})\n"
+                f"    floored = max(capped - bonus, {b})\n"
+                f"    adjusted = min(floored + bonus, {cap + b})\n"
+                f"    return adjusted - penalty\n")
+        inputs = [(cap + 10, 5, 3), (cap - 10, 5, 3), (0, 0, 0), (1, 1, 9),
+                  (cap, b, 2), (cap + 30, 1, 20), (2, 3, 50),
+                  (cap - 2, 20, 1), (0, 20, 30)]
+        return name, code, inputs, "minmax_swap"
+    return None
+
+
+def generate_expert(split: str, count: int, seed: int) -> list[Task]:
+    rng = random.Random(seed)
+    families = ["operand", "direction", "minmax"]
+    tasks: list[Task] = []
+    seen: set[str] = set()
+    attempts = 0
+    while len(tasks) < count and attempts < count * 50:
+        attempts += 1
+        family = families[len(tasks) % len(families)]
+        made = _make_expert(rng, family, split)
+        if made is None:
+            continue
+        name, correct_code, inputs, bug_kind = made
+        if name in seen:
+            continue
+        seen.add(name)
+        checks = _checks(name, correct_code, inputs)
+        buggy = _inject(rng, correct_code, checks, bug_kind)
+        if buggy is None:
+            continue
+        tasks.append(Task(name, buggy.code, checks, bug_kind))
+    return tasks

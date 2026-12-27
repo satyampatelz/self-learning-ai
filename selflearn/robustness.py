@@ -29,8 +29,8 @@ from .agent import (Attempt, Candidate, Policy, attempt, candidates,
                     features_of, order_candidates, partial_passed,
                     run_checks)
 from .cleaning import evaluate_clean, generate_clean
-from .learner import HARD_BUDGET, evaluate
-from .tasks import Task, generate, generate_hard
+from .learner import EXPERT_BUDGET, HARD_BUDGET, evaluate
+from .tasks import Task, generate, generate_expert, generate_hard
 
 SEEDS = [7, 11, 23, 42, 101]
 # Abstain when more than 4 single fixes pass the given checks
@@ -56,10 +56,11 @@ def _summarise(rows: list[dict]) -> dict:
 
 
 def cross_seed_benchmark(seeds: list[int] = SEEDS, easy_count: int = 120,
-                         hard_count: int = 90,
+                         hard_count: int = 90, expert_count: int = 90,
                          clean_count: int = 128) -> dict:
-    """Fresh vs trained on several held-out seeds, all three task sets.
-    Same budgets as the headline benchmark (easy 6, hard 40, clean 30).
+    """Fresh vs trained on several held-out seeds, all task sets.
+    Same budgets as the headline benchmark (easy 6, hard 40, expert 20,
+    clean 30).
     Cleaning numbers are identical across seeds: the examples' features
     per family do not change with the seed, so the policy ranking (and
     tries per family) does not either -- stated, not hidden."""
@@ -68,10 +69,11 @@ def cross_seed_benchmark(seeds: list[int] = SEEDS, easy_count: int = 120,
     per_seed: dict[str, dict] = {}
     collected: dict[str, dict[str, list[dict]]] = {
         name: {"fresh": [], "trained": []}
-        for name in ("easy", "hard", "cleaning")}
+        for name in ("easy", "hard", "expert", "cleaning")}
     for seed in seeds:
         easy = generate("heldout", easy_count, seed=seed + 2000)
         hard = generate_hard("heldout", hard_count, seed=seed + 3000)
+        expert = generate_expert("heldout", expert_count, seed=seed + 4000)
         clean = generate_clean("heldout", clean_count, seed=seed + 2000)
         row = {
             "easy": {"fresh": evaluate(easy, {}),
@@ -79,6 +81,9 @@ def cross_seed_benchmark(seeds: list[int] = SEEDS, easy_count: int = 120,
             "hard": {"fresh": evaluate(hard, {}, budget=HARD_BUDGET),
                      "trained": evaluate(hard, policy.scores,
                                          budget=HARD_BUDGET)},
+            "expert": {"fresh": evaluate(expert, {}, budget=EXPERT_BUDGET),
+                       "trained": evaluate(expert, policy.scores,
+                                           budget=EXPERT_BUDGET)},
             "cleaning": {"fresh": evaluate_clean(clean, {}),
                          "trained": evaluate_clean(clean, cleaning.scores)},
         }
@@ -143,7 +148,7 @@ def _analyse_tasks(tasks: list[Task], policy_scores: dict,
 
 
 def failure_analysis(seeds: list[int] = SEEDS, easy_count: int = 120,
-                     hard_count: int = 90) -> dict:
+                     hard_count: int = 90, expert_count: int = 90) -> dict:
     """Where the trained agent still fails, per bug family, with the
     mechanical reason for each failure (winner rank / needs two fixes).
     Bug labels are used only here, for reporting -- never by the agent."""
@@ -154,7 +159,9 @@ def failure_analysis(seeds: list[int] = SEEDS, easy_count: int = 120,
         for tasks, budget in (
                 (generate("heldout", easy_count, seed=seed + 2000), 6),
                 (generate_hard("heldout", hard_count, seed=seed + 3000),
-                 HARD_BUDGET)):
+                 HARD_BUDGET),
+                (generate_expert("heldout", expert_count,
+                                 seed=seed + 4000), EXPERT_BUDGET)):
             kinds, fails = _analyse_tasks(tasks, policy.scores, budget)
             for kind, bucket in kinds.items():
                 total = per_kind.setdefault(

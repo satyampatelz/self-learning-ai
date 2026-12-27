@@ -23,17 +23,29 @@ MUTATION_KINDS = [
     "arith_swap",
     "aug_assign_swap",
     "bool_swap",
+    "compare_direction",
     "compare_flip",
     "const_minus1",
     "const_plus1",
+    "minmax_swap",
     "negate_condition",
+    "operand_swap",
     "var_swap",
 ]
 
 _COMPARE_FLIP = {ast.Lt: ast.LtE, ast.LtE: ast.Lt, ast.Gt: ast.GtE,
                  ast.GtE: ast.Gt, ast.Eq: ast.NotEq, ast.NotEq: ast.Eq}
+# Round 7: direction is a different bug from boundary. `x < limit`
+# written as `x > limit` cannot be fixed by compare_flip (that only
+# moves the boundary: `<` -> `<=`), so it needs its own fix kind.
+_COMPARE_DIRECTION = {ast.Lt: ast.Gt, ast.Gt: ast.Lt,
+                      ast.LtE: ast.GtE, ast.GtE: ast.LtE}
 _ARITH_SWAP = {ast.Add: ast.Sub, ast.Sub: ast.Add, ast.Mult: ast.FloorDiv,
                ast.FloorDiv: ast.Mult, ast.Mod: ast.Mult, ast.Div: ast.Mult}
+# Operand order only matters for non-commutative operators:
+# `price - discount` vs `discount - price` is a real, common bug that
+# no operator swap can undo.
+_NONCOMMUTATIVE = (ast.Sub, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow)
 
 
 @dataclass
@@ -129,6 +141,14 @@ def features_of(code: str) -> tuple[str, ...]:
     if any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
            and n.func.id == "range" for n in nodes):
         feats.append("range_call")
+    # Round 7 program shapes: a min()/max() call can have the wrong one
+    # of the pair; a subtraction/division can have its operands swapped.
+    if any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+           and n.func.id in ("min", "max") for n in nodes):
+        feats.append("has_minmax")
+    if any(isinstance(n, ast.BinOp)
+           and isinstance(n.op, _NONCOMMUTATIVE) for n in nodes):
+        feats.append("has_noncommutative")
     if any(isinstance(n, ast.Compare)
            and any(isinstance(x, ast.Constant)
                    for x in [n.left, *n.comparators]) for n in nodes):
@@ -231,6 +251,9 @@ def candidates(code: str) -> tuple[Candidate, ...]:
                 feats.append("loc:const_zero")
             elif node.value == 1:
                 feats.append("loc:const_one")
+        elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+              and node.func.id in ("min", "max")):
+            feats.append(f"loc:call_{node.func.id}")
         return tuple(dict.fromkeys(feats))
 
     # Name-use counts for var_swap candidate features (round 6).
@@ -288,11 +311,36 @@ def candidates(code: str) -> tuple[Candidate, ...]:
             emit("compare_flip", idx, f"flip {type(node.ops[0]).__name__}",
                  lambda t: setattr(t, "ops", [_COMPARE_FLIP[type(orig[0])]()]),
                  lambda t: setattr(t, "ops", orig))
+        if (isinstance(node, ast.Compare) and len(node.ops) == 1
+                and type(node.ops[0]) in _COMPARE_DIRECTION):
+            orig = node.ops
+            emit("compare_direction", idx,
+                 f"reverse {type(node.ops[0]).__name__}",
+                 lambda t: setattr(t, "ops",
+                                   [_COMPARE_DIRECTION[type(orig[0])]()]),
+                 lambda t: setattr(t, "ops", orig))
         if isinstance(node, ast.BinOp) and type(node.op) in _ARITH_SWAP:
             orig = node.op
             emit("arith_swap", idx, f"swap {type(node.op).__name__}",
                  lambda t: setattr(t, "op", _ARITH_SWAP[type(orig)]()),
                  lambda t: setattr(t, "op", orig))
+        if isinstance(node, ast.BinOp) and isinstance(node.op,
+                                                      _NONCOMMUTATIVE):
+            orig_left, orig_right = node.left, node.right
+            def _swap_operands(t, left=orig_left, right=orig_right):
+                t.left, t.right = right, left
+            emit("operand_swap", idx, "swap operand order",
+                 _swap_operands,
+                 lambda t, left=orig_left, right=orig_right:
+                 setattr(t, "left", left) or setattr(t, "right", right))
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id in ("min", "max") and node.args):
+            orig_id = node.func.id
+            emit("minmax_swap", idx,
+                 f"{orig_id}->{'max' if orig_id == 'min' else 'min'}",
+                 lambda t, o=orig_id: setattr(
+                     t.func, "id", "max" if o == "min" else "min"),
+                 lambda t, o=orig_id: setattr(t.func, "id", o))
         if isinstance(node, ast.AugAssign) and type(node.op) in (ast.Add, ast.Sub):
             orig = node.op
             emit("aug_assign_swap", idx, "swap +=/-=",
@@ -640,8 +688,17 @@ class Policy:
         if self.path.exists():
             data = json.loads(self.path.read_text())
             raw: dict = data.get("scores", {})
+            # Round 7: legacy ctx: weights were allowed up to 10 while
+            # every other feature caps at 3, so one legacy feature
+            # outweighed three learned ones and a new fix kind could
+            # never overtake an old kind (generation 8 scored 0/90 on
+            # the expert families). Clamp on load so all features are
+            # comparable; measured on generation 8 this kept easy/hard
+            # solved counts and slightly improved easy tries.
             self.scores = {
-                (f"ctx:{key}" if key in _LEGACY_CONTEXTS else key): value
+                (f"ctx:{key}" if key in _LEGACY_CONTEXTS else key): {
+                    kind: max(-1.5, min(3.0, weight))
+                    for kind, weight in value.items()}
                 for key, value in raw.items()
             }
             self.generation: int = data.get("generation", 0)
@@ -652,8 +709,9 @@ class Policy:
     def _update(self, feature: str, kind: str, delta: float) -> None:
         # Weights are capped: without a cap, an old generation's weight
         # drowns out a newly learned kind of fix forever, and the agent
-        # stops adapting. Migrated ctx: weights keep their wider cap.
-        cap = 10.0 if feature.startswith("ctx:") else 3.0
+        # stops adapting. One cap for every feature (round 7: the wider
+        # legacy ctx: cap was exactly that drowning effect).
+        cap = 3.0
         weights = self.scores.setdefault(feature, {})
         weights[kind] = round(
             max(-cap / 2, min(cap, weights.get(kind, 0.0) + delta)), 4)
