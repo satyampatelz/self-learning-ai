@@ -16,7 +16,10 @@ compute no small team has). It is the level below that, done for real:
    a `-=` accumulator, a negated condition, ...). The policy is a weight
    per (feature, fix kind); a candidate fix scores the sum over the
    features present. Fix kinds include flipping a comparison, swapping
-   an operator, using a different variable, and negating a condition.
+   an operator, using a different variable, negating a condition, and
+   (round 7) swapping operand order (`discount - subtotal`), reversing
+   a comparison's direction (`>` where `<` was meant), and swapping
+   `min`/`max`.
    Weights are capped, so an old generation cannot drown out a newly
    learned kind of fix.
 3. Programs with **two bugs** need two fixes combined: a beam search
@@ -25,14 +28,19 @@ compute no small team has). It is the level below that, done for real:
 4. It rewrites its own policy (`policy.json`) from that experience.
 5. Training uses **active learning**: it generates 3x practice tasks and
    trains mostly on the ones it is most uncertain about (small margin
-   between its top two fix kinds), plus a diverse remainder. A practice
+   between its top two fix kinds), plus a diverse remainder, stratified
+   by program-feature signature so one family cannot fill the whole
+   active slice (round 7: without this, equal-uncertainty ties broke
+   by code text and a fresh agent learned only 1 of 3 new families).
+   A practice
    task it fails is retried once with a much larger exploration budget,
    so the winning fix can be found and learned from -- a failure alone
    teaches nothing. (Benchmark budgets stay small; only training
    exploration is bigger.)
 6. A new policy generation is kept only if it scores at least as well on
-   validation tasks; otherwise it is rolled back. Every kept generation
-   is archived in `archive/`.
+   validation tasks -- with a per-set floor (round 7), so gains on a
+   new family cannot mask losses on an old one; otherwise it is rolled
+   back. Every kept generation is archived in `archive/`.
 
 This is the same loop behind Darwin Gödel Machine / AlphaEvolve-style
 research — try, judge, keep only what is provably better — at a scale a
@@ -67,7 +75,7 @@ which combination of known operations a job needs; it does not invent
 new operations, and a job needing one outside the library cannot be
 solved.
 
-## Measured result (2026-12-27, generation 8)
+## Measured result (2026-12-27, generation 10)
 
 Held-out tasks neither agent has seen (different names and parameter
 ranges from training; the agent is never told the bug type).
@@ -76,16 +84,26 @@ Single-bug tasks, budget 6 repair tries each:
 
 | Agent | Solved | Avg tries |
 |---|---|---|
-| Fresh (no learning) | 101/120 | 3.19 |
-| After learning (generation 8) | **120/120** | **1.82** |
+| Fresh (no learning) | 101/120 | 3.69 |
+| After learning (generation 10) | **120/120** | **1.57** |
 
 Hard tasks — wrong variable, negated condition in nested `if`s, and
 two-bug programs — budget 40 tries each (beam search needs room):
 
 | Agent | Solved | Avg tries |
 |---|---|---|
-| Fresh (no learning) | 84/90 | 16.61 |
-| After learning (generation 8) | **90/90** | **6.28** |
+| Fresh (no learning) | 76/90 | 18.56 |
+| After learning (generation 10) | **90/90** | **6.49** |
+
+Expert tasks -- operand order, comparison direction, and min/max
+confusion in multi-step programs (82-151 candidate fixes each) --
+budget 20 tries each:
+
+| Agent | Solved | Avg tries |
+|---|---|---|
+| Fresh (no learning) | 90/90 | 8.21 |
+| Generation 8 policy (before these families existed) | 0/90 | 20.00 |
+| After learning (generation 10) | **90/90** | **2.31** |
 
 Raw numbers: `results/benchmark.json`. How it got here, honestly:
 generation 4 used one coarse context per program, and two later rounds
@@ -100,7 +118,22 @@ found it and the feature weights learned it. Generation 8 (round 6)
 added name-use features for variable swaps (replacement never read,
 same name twice in one expression, ...) and a second beam built after
 all single fixes are evaluated -- see Robustness below; validation
-reached 120/120 and hard-task tries nearly halved. Limit, stated plainly:
+reached 120/120 and hard-task tries nearly halved. Round 7 added the expert families and found real negative transfer:
+the generation-8 policy scored **0/90** on them -- its saturated
+weights for old fix kinds pushed every new kind below the budget, and
+legacy `ctx:` weights (capped at 10, vs 3 for every other feature)
+outweighed three learned features each. Three measured fixes: one cap
+(3) for all features, checks strong enough that a coincidental
+wrong-variable fix cannot pass them (it could, and training rewarded
+the wrong kind), and stratified active learning (above). Interleaving
+families round-robin was also measured and rejected: old tasks
+penalised the new kinds on shared features as fast as expert tasks
+rewarded them (expert validation stayed 0/45); training the newest
+family last, with the gate's per-set floor protecting the old
+families, reached expert validation 45/45 in one round. Generations 9
+and 10 were kept, the next rolled back. Note the fresh agent got
+*worse* on hard tasks (84 -> 76 of 90) when the new fix kinds enlarged
+its search space; the trained agent still solves 90/90. Limit, stated plainly:
 bug families are still simple and synthetic. Generalisation beyond
 these families is not yet proven — that is the next research step, not
 a claim made here.
@@ -163,13 +196,14 @@ python3 -m selflearn.cli clean \
 
 - `selflearn/agent.py` — repair operators, beam search, policy, learning rule
 - `selflearn/learner.py` — training loop with validation gate + rollback
-- `selflearn/tasks.py` — train/validation/held-out tasks, easy + hard families
+- `selflearn/tasks.py` — train/validation/held-out tasks, easy + hard +
+  expert families
 - `selflearn/cleaning.py` — second skill: rule induction from examples,
   same Policy + validation gate, batch update, false-rule penalty
 - `selflearn/robustness.py` — cross-seed benchmark, failure analysis,
   confidence/abstention when checks do not pin down one fix
 - `selflearn/cli.py` — command line
-- `policy.json` — repair brain (generation 8, feature weights)
+- `policy.json` — repair brain (generation 10, feature weights)
 - `cleaning_policy.json` — cleaning brain (generation 3)
 - `archive/` — every kept policy generation, both skills
 - `results/benchmark.json`, `results/cleaning_benchmark.json` — measured
@@ -177,12 +211,14 @@ python3 -m selflearn.cli clean \
 - `results/cross_seed.json`, `results/failure_analysis.json`,
   `results/abstention.json` — round 5 robustness measurements
 
-## Robustness (rounds 5-6)
+## Robustness (rounds 5-7)
 
 **Cross-seed.** The headline numbers above are one held-out seed. Across
 5 held-out seeds (`results/cross_seed.json`): easy trained **600/600**
-(fresh 496/600), hard trained **450/450** (fresh 425/450; 90 of 90 on
-every seed), cleaning 640/640
+(fresh 496/600), hard trained **450/450** (fresh 372/450 -- the fresh
+agent lost ground when round 7 enlarged its search space; 90 of 90
+trained on every seed), expert trained **450/450** (fresh 450/450 but
+7.99 avg tries vs 2.19 trained), cleaning 640/640
 (fresh 320/640; cleaning is seed-invariant because example features per
 family do not change with the seed -- stated in the results file).
 
@@ -225,5 +261,7 @@ asserts too: it refuses to write a fix your asserts do not pin down
 
 ## Next steps
 
-- New, harder bug families (these are saturated: 450/450 cross-seed)
+- Two-bug combinations of the expert families (operand + direction,
+  min/max + boundary), and harder families still -- every current
+  family is saturated cross-seed
 - Generalisation beyond these synthetic families is still unproven
