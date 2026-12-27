@@ -265,3 +265,35 @@ asserts too: it refuses to write a fix your asserts do not pin down
   min/max + boundary), and harder families still -- every current
   family is saturated cross-seed
 - Generalisation beyond these synthetic families is still unproven
+
+## Final summary — 5-hour build, 27 Dec 2026 (~02:07–07:07 IST)
+
+Built in 8 rounds, each pushed to GitHub only after its tests passed
+(full round-by-round record: `PROGRESS.md`). Final state, re-measured
+in the last round: **32/32 tests pass**; held-out easy **120/120**
+(fresh 101/120), hard **90/90** (fresh 76/90), expert **90/90**
+(fresh 90/90 but 8.21 -> 2.31 avg tries), cleaning **128/128**
+(fresh 64/128). Cross-seed (5 seeds): easy 600/600, hard 450/450,
+expert 450/450, cleaning 640/640 — saturation on these synthetic
+families, not proof of generalisation. Try it: `examples/README.md`
+(one-bug, two-bug, operand-order, and cleaning demos, each verified
+in the final round).
+
+Honest limits, in one place:
+
+- Not AGI, no foundation-model training. It learns a feature-weight
+  policy over a hand-built library of fix kinds / cleaning operations;
+  it does not invent new ones.
+- Bug families are simple and synthetic (single functions, 1–2 bugs).
+  Real-world code — many files, missing logic, wrong design — is
+  beyond it today.
+- Fixes mutate tokens already in the file. A fix needing an insertion
+  (e.g. `range(1, n)` -> `range(1, n + 1)`) cannot be made yet; found
+  while packaging the examples, where such a demo failed honestly
+  instead of being faked.
+- It needs checks (asserts / examples) that pin down correct
+  behaviour; with weak checks it abstains rather than guess, which is
+  the right behaviour but still a limit.
+- New families can hurt before they help: the generation-8 policy
+  scored 0/90 on the expert families until the weight cap, check
+  strength, and active-learning stratification were fixed (round 7).
