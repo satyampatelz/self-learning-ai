@@ -34,10 +34,10 @@
           "wrong_rate": 0.0541
         },
         "1.0": {
-          "coverage": 201,
+          "coverage": 123,
           "of": 1027,
-          "wrong": 5,
-          "wrong_rate": 0.0249
+          "wrong": 3,
+          "wrong_rate": 0.0244
         }
       }
     },
@@ -61,16 +61,16 @@
           "wrong_rate": 0.0605
         },
         "0.25": {
-          "coverage": 938,
+          "coverage": 806,
           "of": 958,
           "wrong": 38,
-          "wrong_rate": 0.0405
+          "wrong_rate": 0.0471
         },
         "0.34": {
-          "coverage": 557,
+          "coverage": 555,
           "of": 958,
-          "wrong": 27,
-          "wrong_rate": 0.0485
+          "wrong": 25,
+          "wrong_rate": 0.045
         },
         "1.0": {
           "coverage": 528,
@@ -153,10 +153,10 @@
           "wrong_rate": 0.0534
         },
         "1.0": {
-          "coverage": 192,
+          "coverage": 114,
           "of": 1031,
-          "wrong": 5,
-          "wrong_rate": 0.026
+          "wrong": 2,
+          "wrong_rate": 0.0175
         }
       }
     },
@@ -180,16 +180,16 @@
           "wrong_rate": 0.0693
         },
         "0.25": {
-          "coverage": 953,
+          "coverage": 824,
           "of": 967,
           "wrong": 53,
-          "wrong_rate": 0.0556
+          "wrong_rate": 0.0643
         },
         "0.34": {
-          "coverage": 562,
+          "coverage": 558,
           "of": 967,
-          "wrong": 36,
-          "wrong_rate": 0.0641
+          "wrong": 32,
+          "wrong_rate": 0.0573
         },
         "1.0": {
           "coverage": 530,
