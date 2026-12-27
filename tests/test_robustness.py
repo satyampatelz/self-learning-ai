@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from selflearn.agent import attempt
+from selflearn.agent import attempt, candidates, features_of
 from selflearn.robustness import (assess_fix, cross_seed_benchmark,
                                   failure_analysis, selective_prediction)
 
@@ -26,6 +26,52 @@ class TestRobustness(unittest.TestCase):
         att = attempt(buggy, checks, scores, budget=40)
         self.assertTrue(att.success)
         self.assertEqual(att.winning_kinds, ["var_swap"])
+
+    def test_second_beam_reaches_late_half_fix(self):
+        # Round 6 regression: wrong variable in the condition plus a
+        # flipped boundary. The policy ranks var_swap in assignments
+        # and returns far above var_swap in the condition, so the
+        # correct half-fix sits at rank 19 -- below the first beam's
+        # 10-single slice, so it never entered that beam. It passes
+        # 4/5 checks, so the second beam (built after all singles,
+        # near-complete half-fixes only) must pick it up.
+        buggy = ("def final(price, qty, discount):\n"
+                 "    subtotal = price * qty\n"
+                 "    if price > 97:\n"
+                 "        return subtotal - discount\n"
+                 "    return subtotal\n")
+        checks = [("final(97, 1, 10)", 87), ("final(96, 1, 10)", 96),
+                  ("final(10, 2, 5)", 20), ("final(50, 3, 20)", 130),
+                  ("final(1, 1, 0)", 1)]
+        scores = {"bias": {"compare_flip": 10.0, "var_swap": 5.0},
+                  "loc:in_assign": {"var_swap": 3.0},
+                  "loc:in_return": {"var_swap": 3.0},
+                  "loc:in_condition": {"var_swap": -3.0}}
+        att = attempt(buggy, checks, scores, budget=40)
+        self.assertTrue(att.success)
+        self.assertEqual(sorted(att.winning_kinds),
+                         ["compare_flip", "var_swap"])
+        self.assertLessEqual(len(att.tried), 40)
+
+    def test_var_swap_name_use_features(self):
+        # `discount` is never read and `subtotal - subtotal` repeats
+        # one name in a single expression: both fingerprints of a
+        # wrong-variable bug must show up as candidate features, and
+        # the program features must flag the unused name.
+        buggy = ("def final(price, qty, discount):\n"
+                 "    subtotal = price * qty\n"
+                 "    if subtotal >= 100:\n"
+                 "        return subtotal - subtotal\n"
+                 "    return subtotal\n")
+        self.assertIn("has_unused_var", features_of(buggy))
+        self.assertIn("has_duplicated_load", features_of(buggy))
+        winners = [c for c in candidates(buggy)
+                   if c.detail == "use discount instead of subtotal"]
+        self.assertTrue(winners)
+        feats = set().union(*(c.features for c in winners))
+        self.assertIn("loc:var_replacement_unused", feats)
+        self.assertIn("loc:var_same_expr_duplicate", feats)
+        self.assertIn("loc:var_original_duplicated", feats)
 
     def test_abstains_when_checks_are_too_weak(self):
         # One weak check at the boundary: flipping the comparison or
