@@ -6,7 +6,7 @@
     42,
     101
   ],
-  "policy_generation": 10,
+  "policy_generation": 12,
   "per_bug_kind": {
     "arith_swap": {
       "tasks": 150,
@@ -31,7 +31,7 @@
     "compare_direction": {
       "tasks": 150,
       "solved": 150,
-      "avg_tries": 1.99
+      "avg_tries": 1.65
     },
     "compare_flip": {
       "tasks": 150,
@@ -41,12 +41,12 @@
     "const_minus1": {
       "tasks": 150,
       "solved": 150,
-      "avg_tries": 2.26
+      "avg_tries": 1.93
     },
     "const_minus1+aug_assign_swap": {
       "tasks": 35,
       "solved": 35,
-      "avg_tries": 22.8
+      "avg_tries": 15.06
     },
     "minmax_swap": {
       "tasks": 150,
@@ -61,17 +61,17 @@
     "operand_swap": {
       "tasks": 150,
       "solved": 150,
-      "avg_tries": 2.12
+      "avg_tries": 1.98
     },
     "var_swap": {
       "tasks": 150,
       "solved": 150,
-      "avg_tries": 3.19
+      "avg_tries": 3.17
     },
     "var_swap+compare_flip": {
       "tasks": 35,
       "solved": 35,
-      "avg_tries": 13.97
+      "avg_tries": 13.63
     }
   },
   "failure_reasons": {},

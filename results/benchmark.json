@@ -4,14 +4,14 @@
     "tasks": 120,
     "solved": 101,
     "success_rate": 0.8417,
-    "avg_tries": 3.69,
+    "avg_tries": 3.6,
     "budget": 6
   },
   "trained_agent": {
     "tasks": 120,
     "solved": 120,
     "success_rate": 1.0,
-    "avg_tries": 1.57,
+    "avg_tries": 1.42,
     "budget": 6
   },
   "hard": {
@@ -19,16 +19,16 @@
     "budget": 40,
     "fresh_agent": {
       "tasks": 90,
-      "solved": 76,
-      "success_rate": 0.8444,
-      "avg_tries": 18.56,
+      "solved": 74,
+      "success_rate": 0.8222,
+      "avg_tries": 18.51,
       "budget": 40
     },
     "trained_agent": {
       "tasks": 90,
       "solved": 90,
       "success_rate": 1.0,
-      "avg_tries": 6.49,
+      "avg_tries": 6.13,
       "budget": 40
     }
   },
@@ -46,9 +46,27 @@
       "tasks": 90,
       "solved": 90,
       "success_rate": 1.0,
-      "avg_tries": 2.31,
+      "avg_tries": 2.18,
       "budget": 20
     }
   },
-  "policy_generation": 10
+  "insertion": {
+    "heldout_tasks": 80,
+    "budget": 20,
+    "fresh_agent": {
+      "tasks": 80,
+      "solved": 40,
+      "success_rate": 0.5,
+      "avg_tries": 16.0,
+      "budget": 20
+    },
+    "trained_agent": {
+      "tasks": 80,
+      "solved": 80,
+      "success_rate": 1.0,
+      "avg_tries": 1.5,
+      "budget": 20
+    }
+  },
+  "policy_generation": 12
 }
