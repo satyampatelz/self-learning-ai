@@ -279,6 +279,21 @@ families, not proof of generalisation. Try it: `examples/README.md`
 (one-bug, two-bug, operand-order, and cleaning demos, each verified
 in the final round).
 
+## Round 9 — insertion fixes (28 Dec 2026)
+
+The round-8 limit is fixed: `insert_plus1` / `insert_minus1` wrap an
+existing expression in `expr + 1` / `expr - 1`, so `range(1, n)` can
+become `range(1, n + 1)`. Four new families (range bound, return +1,
+last index `len(items) - 1`, comparison +1), same learn/validate loop.
+The generation-10 policy scored 20/80 on them (negative transfer
+again); after training, generation 12: insertion held-out **80/80**
+(fresh 40/80, avg tries 16.0 -> 1.5), cross-seed **400/400**, and the
+old sets did not regress (easy 120/120, hard 90/90, expert 90/90,
+cleaning 128/128; tests **34/34**). Two measured trade-offs, stated
+plainly: wrapping every arithmetic operand cost a hard task (89/90),
+so insertion sites are deliberately narrow; and the fresh agent's
+hard score fell (76 -> 74/90) because the search space grew.
+
 Honest limits, in one place:
 
 - Not AGI, no foundation-model training. It learns a feature-weight
@@ -287,10 +302,9 @@ Honest limits, in one place:
 - Bug families are simple and synthetic (single functions, 1–2 bugs).
   Real-world code — many files, missing logic, wrong design — is
   beyond it today.
-- Fixes mutate tokens already in the file. A fix needing an insertion
-  (e.g. `range(1, n)` -> `range(1, n + 1)`) cannot be made yet; found
-  while packaging the examples, where such a demo failed honestly
-  instead of being faked.
+- Insertion fixes are narrow: `expr + 1` / `expr - 1` wrapping a name
+  at a range/len argument, comparison, or return site (round 9).
+  Inserting whole missing logic (a branch, a line) is still beyond it.
 - It needs checks (asserts / examples) that pin down correct
   behaviour; with weak checks it abstains rather than guess, which is
   the right behaviour but still a limit.

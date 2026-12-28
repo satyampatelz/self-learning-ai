@@ -126,3 +126,18 @@ must pass before any push, no padding commits.
    signed-in browser (verify username first), genuine commit message,
    verify the commit live, report commit + result in this chat (Hinglish).
 5. Tick the round here with date/time and commit hash before finishing.
+
+## Round 9 (28 Dec 2026, Satyam: "Aage kaam kro bhai")
+- [x] Round 9: insertion fixes — insert_plus1/insert_minus1 wrap an
+      expression in expr+1/expr-1 at range/len-arg, comparison, or
+      return sites (round 8's stated limit: range(1,n) -> range(1,n+1)
+      was impossible). Four families (range bound, return+1, last
+      index, comparison+1) in generate_insertion, trained newest-last
+      with per-set gate floor. Gen-10 policy scored 20/80 on them;
+      generation 12 held-out insertion 80/80 (fresh 40/80, tries
+      16.0 -> 1.5), cross-seed 400/400, old sets intact (easy 120/120,
+      hard 90/90, expert 90/90, cleaning 128/128), tests 34/34.
+      Measured trade-offs: wrapping every operand cost hard 89/90
+      (sites narrowed); fresh hard 76 -> 74/90 (bigger search space);
+      second-beam budget reserve made evidence-conditional so neither
+      round-5 nor round-6 regression returned.
