@@ -314,3 +314,89 @@ def generate_expert(split: str, count: int, seed: int) -> list[Task]:
             continue
         tasks.append(Task(name, buggy.code, checks, bug_kind))
     return tasks
+
+
+# --- Insertion families (round 9) ---------------------------------------
+# The honest limit found in round 8: fixes mutated tokens already in
+# the file, so `range(1, n)` could never become `range(1, n + 1)` --
+# the `+ 1` was never there. Round 9 adds insert_plus1/insert_minus1
+# (wrap an expression in `expr + 1` / `expr - 1`). Bug injection here
+# is the reverse: the buggy program is the correct one with the
+# inserted piece removed, so templates give both versions directly.
+# Checks are varied enough that a coincidental token mutation (e.g.
+# const-1 on a threshold) cannot pass them all.
+
+def _make_insertion(rng: random.Random, family: str,
+                    split: str) -> tuple[str, str, str, list, str] | None:
+    lo, hi = {"train": (2, 40), "validation": (41, 70), "heldout": (71, 120)}[split]
+    a, b = rng.randint(lo, hi), rng.randint(2, 9)
+    suffix = {"train": "a", "validation": "b", "heldout": "z"}[split]
+
+    if family == "range_bound":
+        name = f"sum_upto_{suffix}{a}"
+        correct = (f"def {name}(n):\n    total = 0\n"
+                   f"    for i in range(1, n + 1):\n"
+                   f"        total += i * {b}\n"
+                   f"    return total\n")
+        buggy = correct.replace("range(1, n + 1)", "range(1, n)")
+        inputs = [0, 1, 3, 5, a % 7 + 2]
+        return name, correct, buggy, inputs, "insert_plus1"
+    if family == "return_plus":
+        name = f"with_fee_{suffix}{a}"
+        correct = (f"def {name}(price, qty):\n"
+                   f"    subtotal = price * qty\n"
+                   f"    tax = subtotal // {b}\n"
+                   f"    total = subtotal + tax\n"
+                   f"    return total + 1\n")
+        buggy = correct.replace("return total + 1", "return total")
+        inputs = [(a, 2), (10, 3), (0, 5), (7, 1), (a, 1), (3, 9)]
+        return name, correct, buggy, inputs, "insert_plus1"
+    if family == "last_index":
+        name = f"last_pos_{suffix}{a}"
+        correct = (f"def {name}(items, extra):\n"
+                   f"    count = len(items) + extra\n"
+                   f"    if count > {b}:\n"
+                   f"        return len(items) - 1\n"
+                   f"    return count\n")
+        buggy = correct.replace("return len(items) - 1",
+                                "return len(items)")
+        inputs = [([1, 2, 3], b), ([1], b + 5), ([], b + 1),
+                  (list(range(b + 3)), 0), ([9, 8], 0), ([5], 0)]
+        return name, correct, buggy, inputs, "insert_minus1"
+    if family == "compare_plus":
+        name = f"passes_{suffix}{a}"
+        correct = (f"def {name}(score, limit, bonus):\n"
+                   f"    total = score + bonus\n"
+                   f"    if score + 1 >= limit:\n"
+                   f"        return total\n"
+                   f"    return score\n")
+        buggy = correct.replace("if score + 1 >= limit:",
+                                "if score >= limit:")
+        inputs = [(a - 1, a, b), (a - 2, a, b), (a, a, 0),
+                  (0, 1, 5), (10, 11, 3), (10, 12, 3)]
+        return name, correct, buggy, inputs, "insert_plus1"
+    return None
+
+
+def generate_insertion(split: str, count: int, seed: int) -> list[Task]:
+    rng = random.Random(seed)
+    families = ["range_bound", "return_plus", "last_index", "compare_plus"]
+    tasks: list[Task] = []
+    seen: set[str] = set()
+    attempts = 0
+    while len(tasks) < count and attempts < count * 50:
+        attempts += 1
+        family = families[len(tasks) % len(families)]
+        made = _make_insertion(rng, family, split)
+        if made is None:
+            continue
+        name, correct_code, buggy_code, inputs, bug_kind = made
+        if name in seen or buggy_code == correct_code:
+            continue
+        seen.add(name)
+        checks = _checks(name, correct_code, inputs)
+        from .agent import run_checks
+        if run_checks(buggy_code, checks):
+            continue  # not actually broken
+        tasks.append(Task(name, buggy_code, checks, bug_kind))
+    return tasks

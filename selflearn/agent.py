@@ -27,6 +27,8 @@ MUTATION_KINDS = [
     "compare_flip",
     "const_minus1",
     "const_plus1",
+    "insert_minus1",
+    "insert_plus1",
     "minmax_swap",
     "negate_condition",
     "operand_swap",
@@ -305,6 +307,44 @@ def candidates(code: str) -> tuple[Candidate, ...]:
             undo(target)
         out.append(Candidate(kind, idx, detail, code, feats))
 
+    def emit_wrap(kind: str, idx: int, detail: str, op) -> None:
+        """Round 9 insertion fix: wrap an existing expression in
+        `expr + 1` / `expr - 1` -- the missing piece was never in the
+        file (`range(1, n)` where `range(1, n + 1)` was meant), so no
+        token mutation could ever fix it. Replace the node in its
+        parent slot, unparse, then restore the original node."""
+        node = nodes[idx]
+        parent = parents.get(id(node))
+        if parent is None:
+            return
+        feats = loc_features(node)
+        wrapped = ast.BinOp(left=node, op=op(),
+                            right=ast.Constant(value=1))
+        for field_name, value in ast.iter_fields(parent):
+            if value is node:
+                setattr(parent, field_name, wrapped)
+                try:
+                    code = ast.unparse(tree)
+                except Exception:
+                    return
+                finally:
+                    setattr(parent, field_name, node)
+                out.append(Candidate(kind, idx, detail, code, feats))
+                return
+            if isinstance(value, list):
+                for pos, item in enumerate(value):
+                    if item is node:
+                        value[pos] = wrapped
+                        try:
+                            code = ast.unparse(tree)
+                        except Exception:
+                            return
+                        finally:
+                            value[pos] = node
+                        out.append(Candidate(kind, idx, detail, code,
+                                             feats))
+                        return
+
     for idx, node in enumerate(nodes):
         if isinstance(node, ast.Compare) and len(node.ops) == 1 and type(node.ops[0]) in _COMPARE_FLIP:
             orig = node.ops
@@ -367,6 +407,32 @@ def candidates(code: str) -> tuple[Candidate, ...]:
                          lambda t, o=other: setattr(t, "id", o),
                          lambda t: setattr(t, "id", orig),
                          extra_features=var_features(node, other))
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            # Insertion sites: a name used as a range bound, in a
+            # comparison, a return, an arithmetic operand, or an
+            # assignment value. Not a call's function name (wrapping
+            # `range` itself is nonsense) and not a bare condition
+            # (truthiness of x+1 is a different bug family).
+            parent = parents.get(id(node))
+            # Deliberately narrow sites (range/len argument, comparison,
+            # return): wrapping every arithmetic operand flooded the
+            # search space and cost a hard task (89/90, measured), while
+            # every insertion family lives at one of these sites.
+            wrappable = (
+                (isinstance(parent, ast.Call) and node in parent.args)
+                or isinstance(parent, (ast.Compare, ast.Return)))
+            if wrappable:
+                emit_wrap("insert_plus1", idx, f"{node.id} -> {node.id} + 1",
+                          ast.Add)
+                emit_wrap("insert_minus1", idx,
+                          f"{node.id} -> {node.id} - 1", ast.Sub)
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id == "len" and len(node.args) == 1):
+            # len(items) where len(items) - 1 (last index) was meant.
+            emit_wrap("insert_minus1", idx, "len(...) -> len(...) - 1",
+                      ast.Sub)
+            emit_wrap("insert_plus1", idx, "len(...) -> len(...) + 1",
+                      ast.Add)
         if isinstance(node, (ast.If, ast.While)):
             orig = node.test
             def _negate(t, orig=orig):
@@ -593,9 +659,30 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
     # of 450, so the singles keep the whole stage and the second beam
     # uses whatever budget the singles leave -- in the failing family
     # that is 6 tries, enough for its best second fix.)
-    result = try_singles(budget)
+    # Round 9: insertion candidates lengthened the singles list, so
+    # stage C could now eat the whole budget and the second beam got
+    # zero tries (regression test). Reserve a small slice ONLY when a
+    # near-complete half-fix already evaluated is outside the first
+    # beam -- unconditional reservation starved fresh singles in
+    # round 6's measurement, conditional reservation does not.
+    # (The correct half-fix may not even be evaluated yet when this
+    # decision is made -- it sits in the singles stage C is about to
+    # run -- so the reserve cannot be conditioned on seeing it. It is
+    # gated on the two-bug budget instead, where a second beam is the
+    # mechanism that solves the family.)
+    reserve = 8 if budget >= 40 else 0
+    result = try_singles(budget - reserve)
     if result:
         return result
+    if reserve and not any(
+            passed >= total - 1 and cand.code not in beamed_codes
+            for passed, _rank, cand in evaluated):
+        # No near-complete half-fix exists, so the second beam has
+        # nothing to work with -- give the reserve back to the singles
+        # (round 5's starved-single regression lives here).
+        result = try_singles(budget)
+        if result:
+            return result
     # Stage D: second beam, built from ALL singles evaluated by now.
     # The first beam only saw the stage-A slice; round 6 failure
     # analysis showed every remaining two-bug failure had its correct

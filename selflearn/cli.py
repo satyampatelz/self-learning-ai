@@ -12,10 +12,11 @@ from .agent import (Attempt, Policy, attempt_with_assert_file, features_of,
 from .cleaning import (apply_pipeline, attempt_clean, benchmark_cleaning,
                        evaluate_clean, features_of_examples,
                        generate_clean, train_cleaning)
-from .learner import EXPERT_BUDGET, HARD_BUDGET, benchmark, evaluate, train
+from .learner import EXPERT_BUDGET, HARD_BUDGET, INSERTION_BUDGET, benchmark, evaluate, train
 from .robustness import (DEFAULT_MIN_CONFIDENCE, abstention_experiment,
                          cross_seed_benchmark, failure_analysis)
-from .tasks import generate, generate_expert, generate_hard
+from .tasks import (generate, generate_expert, generate_hard,
+                    generate_insertion)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -165,6 +166,10 @@ def main(argv: list[str] | None = None) -> int:
         print("Held-out (expert, budget 20):",
               json.dumps(evaluate(expert, policy.scores,
                                   budget=EXPERT_BUDGET)))
+        insertion = generate_insertion("heldout", 80, seed=5007)
+        print("Held-out (insertion, budget 20):",
+              json.dumps(evaluate(insertion, policy.scores,
+                                  budget=INSERTION_BUDGET)))
         cleaning = Policy("cleaning_policy.json")
         print(f"Cleaning generation: {cleaning.generation}")
         print("Held-out cleaning (budget 30):", json.dumps(evaluate_clean(

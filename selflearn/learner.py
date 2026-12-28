@@ -7,12 +7,14 @@ import json
 from pathlib import Path
 
 from .agent import Policy, attempt, features_of, kind_scores
-from .tasks import Task, generate, generate_expert, generate_hard
+from .tasks import (Task, generate, generate_expert, generate_hard,
+                    generate_insertion)
 
 BUDGET = 6  # repairs per task on the single-bug benchmark
 HARD_BUDGET = 40  # two-bug tasks need room for beam search; stated openly
 EXPERT_BUDGET = 20  # round 7 families: 82-151 candidates per program,
                     # single bug, so 20 tries is ~15% of the search space
+INSERTION_BUDGET = 20  # round 9 insertion families, single bug
 POOL_FACTOR = 3   # active learning: generate 3x practice, train on the
                   # slice the agent is most uncertain about (plus a
                   # diverse remainder so it does not narrow too early)
@@ -41,9 +43,14 @@ def evaluate_all(policy_scores: dict, seed: int = 7) -> dict:
                     policy_scores, budget=HARD_BUDGET)
     expert = evaluate(generate_expert("heldout", 90, seed=seed + 4000),
                       policy_scores, budget=EXPERT_BUDGET)
+    insertion = evaluate(generate_insertion("heldout", 80, seed=seed + 5000),
+                         policy_scores, budget=INSERTION_BUDGET)
     return {"easy": easy, "hard": hard, "expert": expert,
-            "solved": easy["solved"] + hard["solved"] + expert["solved"],
-            "tasks": easy["tasks"] + hard["tasks"] + expert["tasks"]}
+            "insertion": insertion,
+            "solved": (easy["solved"] + hard["solved"] + expert["solved"]
+                       + insertion["solved"]),
+            "tasks": (easy["tasks"] + hard["tasks"] + expert["tasks"]
+                      + insertion["tasks"])}
 
 
 def uncertainty(code: str, policy_scores: dict) -> float:
@@ -138,15 +145,21 @@ def train(policy: Policy, rounds: int = 3, train_count: int = 120,
     validation_easy = generate("validation", 60, seed=seed + 1000)
     validation_hard = generate_hard("validation", 60, seed=seed + 1500)
     validation_expert = generate_expert("validation", 45, seed=seed + 1750)
+    validation_insertion = generate_insertion("validation", 40,
+                                              seed=seed + 1900)
 
     def validate(scores: dict) -> dict:
         easy = evaluate(validation_easy, scores)
         hard = evaluate(validation_hard, scores, budget=HARD_BUDGET)
         expert = evaluate(validation_expert, scores, budget=EXPERT_BUDGET)
+        insertion = evaluate(validation_insertion, scores,
+                             budget=INSERTION_BUDGET)
         return {"easy": easy, "hard": hard, "expert": expert,
+                "insertion": insertion,
                 "solved": (easy["solved"] + hard["solved"]
-                           + expert["solved"]),
-                "tasks": easy["tasks"] + hard["tasks"] + expert["tasks"]}
+                           + expert["solved"] + insertion["solved"]),
+                "tasks": (easy["tasks"] + hard["tasks"] + expert["tasks"]
+                          + insertion["tasks"])}
 
     log = []
     for round_no in range(1, rounds + 1):
@@ -175,6 +188,14 @@ def train(policy: Policy, rounds: int = 3, train_count: int = 120,
         expert_tasks, expert_stats = select_active(expert_pool,
                                                    expert_count,
                                                    policy.scores)
+        # Round 9 insertion families, same half count, newest block
+        # last for the same measured reason as expert (round 7).
+        insertion_count = train_count // 2
+        insertion_pool = _practice_pool(generate_insertion,
+                                        insertion_count,
+                                        seed + 900 + round_no)
+        insertion_tasks, insertion_stats = select_active(
+            insertion_pool, insertion_count, policy.scores)
         recovered = 0
 
         def learn_task(task: Task, budget: int) -> None:
@@ -210,6 +231,8 @@ def train(policy: Policy, rounds: int = 3, train_count: int = 120,
             learn_task(task, budget=80)
         for task in expert_tasks:
             learn_task(task, budget=80)
+        for task in insertion_tasks:
+            learn_task(task, budget=80)
         after = validate(policy.scores)
         # Gate: more solved wins; on a tie (validation can saturate --
         # round 6 reached 120/120, after which a solved-only gate kept
@@ -221,10 +244,10 @@ def train(policy: Policy, rounds: int = 3, train_count: int = 120,
         # families, so expert gains alone could hide a hard regression).
         def total_tries(result: dict) -> float:
             return sum(result[name]["avg_tries"] * result[name]["tasks"]
-                       for name in ("easy", "hard", "expert"))
+                       for name in ("easy", "hard", "expert", "insertion"))
         no_regression = all(
             after[name]["solved"] >= before[name]["solved"]
-            for name in ("easy", "hard", "expert"))
+            for name in ("easy", "hard", "expert", "insertion"))
         kept = no_regression and (
             after["solved"] > before["solved"]
             or (after["solved"] == before["solved"]
@@ -243,6 +266,7 @@ def train(policy: Policy, rounds: int = 3, train_count: int = 120,
                  "generation": policy.generation,
                  "active_learning": {"easy": easy_stats, "hard": hard_stats,
                                      "expert": expert_stats,
+                                     "insertion": insertion_stats,
                                      "exploration_recovered": recovered}}
         policy.history.append(entry)
         log.append(entry)
@@ -258,6 +282,7 @@ def benchmark(seed: int = 7) -> dict:
     heldout = generate("heldout", 120, seed=seed + 2000)
     hard_heldout = generate_hard("heldout", 90, seed=seed + 3000)
     expert_heldout = generate_expert("heldout", 90, seed=seed + 4000)
+    insertion_heldout = generate_insertion("heldout", 80, seed=seed + 5000)
     policy = Policy("policy.json")
     return {
         "heldout_tasks": len(heldout),
@@ -277,6 +302,14 @@ def benchmark(seed: int = 7) -> dict:
                                     budget=EXPERT_BUDGET),
             "trained_agent": evaluate(expert_heldout, policy.scores,
                                       budget=EXPERT_BUDGET),
+        },
+        "insertion": {
+            "heldout_tasks": len(insertion_heldout),
+            "budget": INSERTION_BUDGET,
+            "fresh_agent": evaluate(insertion_heldout, {},
+                                    budget=INSERTION_BUDGET),
+            "trained_agent": evaluate(insertion_heldout, policy.scores,
+                                      budget=INSERTION_BUDGET),
         },
         "policy_generation": policy.generation,
     }
