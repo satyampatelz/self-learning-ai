@@ -196,3 +196,26 @@ class TestSelfLearn(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestInsertion(unittest.TestCase):
+    def test_range_insertion_fix(self):
+        # Round 8's honest limit: range(1, n) -> range(1, n + 1) needs
+        # an inserted +1 that was never in the file.
+        buggy = ("def sum_upto(n):\n    total = 0\n"
+                 "    for i in range(1, n):\n        total += i\n"
+                 "    return total\n")
+        checks = [("sum_upto(0)", 0), ("sum_upto(1)", 1),
+                  ("sum_upto(3)", 6), ("sum_upto(5)", 15)]
+        att = attempt(buggy, checks, {}, budget=60)
+        self.assertTrue(att.success)
+        self.assertEqual(att.winning_kind, "insert_plus1")
+        self.assertIn("range(1, n + 1)", att.code)
+
+    def test_insertion_tasks_are_broken_and_solvable(self):
+        from selflearn.tasks import generate_insertion
+        tasks = generate_insertion("heldout", 40, seed=5007)
+        self.assertEqual(len(tasks), 40)
+        for task in tasks[:8]:
+            att = attempt(task.buggy_code, task.checks, {}, budget=300)
+            self.assertTrue(att.success, task.name)
