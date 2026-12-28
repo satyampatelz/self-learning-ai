@@ -25,12 +25,16 @@ above 80. It has two bugs together — `age > 18` instead of
 `age >= 18`, and `or` instead of `and` — so no single fix passes;
 the beam search has to combine both fixes.
 
-Honest limit, found while packaging these examples: fixes are
-mutations of tokens already in the file (swap an operator, flip a
-comparison, adjust a constant by one, use another variable, ...).
-A bug whose fix needs *inserting* something that is not there —
-e.g. `range(1, n)` that should be `range(1, n + 1)` — cannot be
-repaired yet; the agent reports failure instead of guessing.
+## Insertion fix: the missing +1 (round 9)
+
+```bash
+python3 -m selflearn.cli fix examples/buggy_range.py --tests examples/test_range.py
+```
+
+`sum_upto(n)` loops `range(1, n)`, so it misses `n` itself. The fix
+needs *inserting* a `+ 1` that was never in the file — impossible
+until round 9 added insertion fixes. Verified: fixed to
+`range(1, n + 1)`.
 
 ## 3. Operand order: subtraction the wrong way round
 
