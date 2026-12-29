@@ -141,3 +141,12 @@ must pass before any push, no padding commits.
       (sites narrowed); fresh hard 76 -> 74/90 (bigger search space);
       second-beam budget reserve made evidence-conditional so neither
       round-5 nor round-6 regression returned.
+
+## Round 10 (29 Dec 2026, Satyam: "Bhai kaam kro, GitHub pe dalo, 1 hours")
+- [x] Round 10: two-bug combo families (operand+direction,
+      minmax+boundary, range-insertion+accumulator,
+      operand+return-insertion), budget 60, trained newest-last.
+      Gen-12 policy 40/80, fresh 18/80; generation 13 combo held-out
+      80/80 (tries 51.2 -> 23.3), cross-seed 400/400, tests 35/35.
+      Honest cost: hard 90/90 -> 89/90 held-out (446/450 cross-seed),
+      insertion tries 1.5 -> 4.25.

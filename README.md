@@ -294,6 +294,19 @@ plainly: wrapping every arithmetic operand cost a hard task (89/90),
 so insertion sites are deliberately narrow; and the fresh agent's
 hard score fell (76 -> 74/90) because the search space grew.
 
+## Round 10 — two-bug combos (29 Dec 2026)
+
+Four combo families, two bugs at once from the expert/insertion sets:
+operand order + comparison direction, min/max + boundary, range
+insertion + accumulator direction, operand order + return insertion.
+Generation-12 policy scored 40/80 on them (fresh 18/80); after
+training, generation 13: combo held-out **80/80** (avg tries
+51.2 -> 23.3), cross-seed **400/400**, tests **35/35**. Honest cost,
+stated plainly: hard slipped 90/90 -> **89/90** held-out (446/450
+cross-seed) and insertion avg tries rose 1.5 -> 4.25 — combo training
+pulls shared weights; the per-set gate floor kept validation from
+regressing, but held-out hard paid one task.
+
 Honest limits, in one place:
 
 - Not AGI, no foundation-model training. It learns a feature-weight
