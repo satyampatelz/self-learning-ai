@@ -18,20 +18,20 @@
         "0.0": {
           "coverage": 1027,
           "of": 1027,
-          "wrong": 277,
-          "wrong_rate": 0.2697
+          "wrong": 294,
+          "wrong_rate": 0.2863
         },
         "0.25": {
           "coverage": 407,
           "of": 1027,
-          "wrong": 22,
-          "wrong_rate": 0.0541
+          "wrong": 98,
+          "wrong_rate": 0.2408
         },
         "0.34": {
           "coverage": 226,
           "of": 1027,
-          "wrong": 5,
-          "wrong_rate": 0.0221
+          "wrong": 81,
+          "wrong_rate": 0.3584
         },
         "1.0": {
           "coverage": 123,
@@ -137,20 +137,20 @@
         "0.0": {
           "coverage": 1031,
           "of": 1031,
-          "wrong": 283,
-          "wrong_rate": 0.2745
+          "wrong": 312,
+          "wrong_rate": 0.3026
         },
         "0.25": {
           "coverage": 403,
           "of": 1031,
-          "wrong": 28,
-          "wrong_rate": 0.0695
+          "wrong": 103,
+          "wrong_rate": 0.2556
         },
         "0.34": {
           "coverage": 225,
           "of": 1031,
-          "wrong": 5,
-          "wrong_rate": 0.0222
+          "wrong": 80,
+          "wrong_rate": 0.3556
         },
         "1.0": {
           "coverage": 114,
