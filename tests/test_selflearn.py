@@ -219,3 +219,14 @@ class TestInsertion(unittest.TestCase):
         for task in tasks[:8]:
             att = attempt(task.buggy_code, task.checks, {}, budget=300)
             self.assertTrue(att.success, task.name)
+
+
+class TestCombo(unittest.TestCase):
+    def test_combo_tasks_need_two_fixes(self):
+        from selflearn.tasks import generate_combo
+        tasks = generate_combo("heldout", 40, seed=6007)
+        self.assertEqual(len(tasks), 40)
+        for task in tasks[:4]:
+            att = attempt(task.buggy_code, task.checks, {}, budget=300)
+            self.assertTrue(att.success, task.name)
+            self.assertEqual(len(att.winning_kinds), 2, task.name)
