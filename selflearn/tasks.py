@@ -400,3 +400,112 @@ def generate_insertion(split: str, count: int, seed: int) -> list[Task]:
             continue  # not actually broken
         tasks.append(Task(name, buggy_code, checks, bug_kind))
     return tasks
+
+
+# --- Combo families (round 10) ------------------------------------------
+# Two bugs at once from the expert/insertion families: operand order +
+# comparison direction, min/max + boundary, range insertion + accumulator
+# direction, operand order + return insertion. Single-fix families are
+# saturated cross-seed; these need the beam search to combine two
+# different fix kinds neither of which passes alone. Templates give
+# correct and buggy directly (insertion bugs cannot be injected by
+# mutation). Checks varied so a coincidental single fix cannot pass.
+
+def _make_combo(rng: random.Random, family: str,
+                split: str) -> tuple[str, str, str, list, str] | None:
+    lo, hi = {"train": (2, 40), "validation": (41, 70), "heldout": (71, 120)}[split]
+    a, b = rng.randint(lo, hi), rng.randint(2, 9)
+    suffix = {"train": "a", "validation": "b", "heldout": "z"}[split]
+
+    if family == "operand_direction":
+        name = f"net_band_{suffix}{a}"
+        threshold = a % 50 + 30
+        correct = (f"def {name}(price, qty, discount):\n"
+                   f"    subtotal = price * qty\n"
+                   f"    tax = subtotal // {b}\n"
+                   f"    gross = subtotal + tax\n"
+                   f"    saving = discount + qty\n"
+                   f"    after = gross - saving\n"
+                   f"    if after < {threshold}:\n"
+                   f"        return after\n"
+                   f"    return after + tax\n")
+        buggy = (correct.replace("after = gross - saving",
+                                 "after = saving - gross")
+                        .replace(f"if after < {threshold}:",
+                                 f"if after > {threshold}:"))
+        inputs = [(a, 2, b), (10, 3, 5), (20, 1, 0), (5, 4, 3),
+                  (a, 1, a), (7, 5, 11), (30, 2, 7), (3, 9, 4),
+                  (1, 1, 0), (50, 2, 10)]
+        return name, correct, buggy, inputs, "operand_swap+compare_direction"
+    if family == "minmax_boundary":
+        name = f"capped_band_{suffix}{a}"
+        cap = a + 60
+        correct = (f"def {name}(score, bonus, penalty):\n"
+                   f"    total = score + bonus - penalty\n"
+                   f"    boosted = max(total, {b + 10})\n"
+                   f"    capped = min(boosted, {cap})\n"
+                   f"    if capped >= {cap - b}:\n"
+                   f"        return capped + bonus\n"
+                   f"    return capped - penalty\n")
+        buggy = (correct.replace("capped = min(boosted,",
+                                 "capped = max(boosted,")
+                        .replace(f"if capped >= {cap - b}:",
+                                 f"if capped > {cap - b}:"))
+        inputs = [(cap + 10, 5, 3), (cap - 10, 5, 3), (0, 0, 0),
+                  (1, 1, 9), (cap - b, 2, 2), (cap - b - 5, 5, 0),
+                  (cap + 30, 1, 20), (2, 3, 50), (cap - 2, 20, 1),
+                  (0, 20, 30)]
+        return name, correct, buggy, inputs, "minmax_swap+compare_flip"
+    if family == "range_accumulator":
+        name = f"sum_band_{suffix}{a}"
+        correct = (f"def {name}(n, start):\n"
+                   f"    total = start\n"
+                   f"    for i in range(1, n + 1):\n"
+                   f"        total += i * {b}\n"
+                   f"    return total\n")
+        buggy = (correct.replace("range(1, n + 1)", "range(1, n)")
+                        .replace("total += i", "total -= i"))
+        inputs = [(0, a), (1, 0), (3, 5), (5, b), (a % 7 + 2, 10),
+                  (4, 100)]
+        return name, correct, buggy, inputs, "insert_plus1+aug_assign_swap"
+    if family == "operand_return":
+        name = f"due_fee_{suffix}{a}"
+        correct = (f"def {name}(price, qty, discount):\n"
+                   f"    subtotal = price * qty\n"
+                   f"    tax = subtotal // {b}\n"
+                   f"    gross = subtotal + tax\n"
+                   f"    saving = discount + qty\n"
+                   f"    after = gross - saving\n"
+                   f"    return after + 1\n")
+        buggy = (correct.replace("after = gross - saving",
+                                 "after = saving - gross")
+                        .replace("return after + 1", "return after"))
+        inputs = [(a, 2, b), (10, 3, 5), (20, 1, 0), (5, 4, 3),
+                  (a, 1, a), (7, 5, 11), (30, 2, 7), (3, 9, 4)]
+        return name, correct, buggy, inputs, "operand_swap+insert_plus1"
+    return None
+
+
+def generate_combo(split: str, count: int, seed: int) -> list[Task]:
+    rng = random.Random(seed)
+    families = ["operand_direction", "minmax_boundary",
+                "range_accumulator", "operand_return"]
+    tasks: list[Task] = []
+    seen: set[str] = set()
+    attempts = 0
+    while len(tasks) < count and attempts < count * 50:
+        attempts += 1
+        family = families[len(tasks) % len(families)]
+        made = _make_combo(rng, family, split)
+        if made is None:
+            continue
+        name, correct_code, buggy_code, inputs, bug_kind = made
+        if name in seen or buggy_code == correct_code:
+            continue
+        seen.add(name)
+        checks = _checks(name, correct_code, inputs)
+        from .agent import run_checks
+        if run_checks(buggy_code, checks):
+            continue
+        tasks.append(Task(name, buggy_code, checks, bug_kind))
+    return tasks
