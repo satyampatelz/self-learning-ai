@@ -86,5 +86,23 @@
       "budget": 60
     }
   },
+  "triple": {
+    "heldout_tasks": 80,
+    "budget": 150,
+    "fresh_agent": {
+      "tasks": 80,
+      "solved": 20,
+      "success_rate": 0.25,
+      "avg_tries": 132.75,
+      "budget": 150
+    },
+    "trained_agent": {
+      "tasks": 80,
+      "solved": 80,
+      "success_rate": 1.0,
+      "avg_tries": 85.81,
+      "budget": 150
+    }
+  },
   "policy_generation": 13
 }
