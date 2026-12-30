@@ -29,10 +29,11 @@ from .agent import (Attempt, Candidate, Policy, attempt, candidates,
                     features_of, order_candidates, partial_passed,
                     run_checks)
 from .cleaning import evaluate_clean, generate_clean
-from .learner import (EXPERT_BUDGET, HARD_BUDGET, COMBO_BUDGET, INSERTION_BUDGET,
+from .learner import (EXPERT_BUDGET, HARD_BUDGET, COMBO_BUDGET, INSERTION_BUDGET, TRIPLE_BUDGET,
                       evaluate)
 from .tasks import (Task, generate, generate_expert, generate_hard,
-                    generate_combo, generate_insertion)
+                    generate_combo, generate_insertion,
+                    generate_triple)
 
 SEEDS = [7, 11, 23, 42, 101]
 # Abstain when more than 4 single fixes pass the given checks
@@ -71,13 +72,15 @@ def cross_seed_benchmark(seeds: list[int] = SEEDS, easy_count: int = 120,
     per_seed: dict[str, dict] = {}
     collected: dict[str, dict[str, list[dict]]] = {
         name: {"fresh": [], "trained": []}
-        for name in ("easy", "hard", "expert", "insertion", "combo", "cleaning")}
+        for name in ("easy", "hard", "expert", "insertion", "combo", "triple",
+         "cleaning")}
     for seed in seeds:
         easy = generate("heldout", easy_count, seed=seed + 2000)
         hard = generate_hard("heldout", hard_count, seed=seed + 3000)
         expert = generate_expert("heldout", expert_count, seed=seed + 4000)
         insertion = generate_insertion("heldout", 80, seed=seed + 5000)
         combo = generate_combo("heldout", 80, seed=seed + 6000)
+        triple = generate_triple("heldout", 80, seed=seed + 7000)
         clean = generate_clean("heldout", clean_count, seed=seed + 2000)
         row = {
             "easy": {"fresh": evaluate(easy, {}),
@@ -95,6 +98,9 @@ def cross_seed_benchmark(seeds: list[int] = SEEDS, easy_count: int = 120,
             "combo": {"fresh": evaluate(combo, {}, budget=COMBO_BUDGET),
                       "trained": evaluate(combo, policy.scores,
                                           budget=COMBO_BUDGET)},
+            "triple": {"fresh": evaluate(triple, {}, budget=TRIPLE_BUDGET),
+                       "trained": evaluate(triple, policy.scores,
+                                           budget=TRIPLE_BUDGET)},
             "cleaning": {"fresh": evaluate_clean(clean, {}),
                          "trained": evaluate_clean(clean, cleaning.scores)},
         }

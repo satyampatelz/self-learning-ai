@@ -509,3 +509,123 @@ def generate_combo(split: str, count: int, seed: int) -> list[Task]:
             continue
         tasks.append(Task(name, buggy_code, checks, bug_kind))
     return tasks
+
+
+# --- Triple families (round 11) -----------------------------------------
+# Three bugs at once. Depth-2 beam search cannot reach these at any
+# budget; round 11 adds a depth-3 stage expanding the best pair
+# results with a third fix. Templates give correct/buggy directly.
+
+def _make_triple(rng: random.Random, family: str,
+                 split: str) -> tuple[str, str, str, list, str] | None:
+    lo, hi = {"train": (2, 40), "validation": (41, 70), "heldout": (71, 120)}[split]
+    a, b = rng.randint(lo, hi), rng.randint(2, 9)
+    suffix = {"train": "a", "validation": "b", "heldout": "z"}[split]
+
+    if family == "operand_direction_return":
+        name = f"net_fee_{suffix}{a}"
+        threshold = a % 50 + 30
+        correct = (f"def {name}(price, qty, discount):\n"
+                   f"    subtotal = price * qty\n"
+                   f"    tax = subtotal // {b}\n"
+                   f"    gross = subtotal + tax\n"
+                   f"    saving = discount + qty\n"
+                   f"    after = gross - saving\n"
+                   f"    if after < {threshold}:\n"
+                   f"        return after + 1\n"
+                   f"    return after + tax\n")
+        buggy = (correct.replace("after = gross - saving",
+                                 "after = saving - gross")
+                        .replace(f"if after < {threshold}:",
+                                 f"if after > {threshold}:")
+                        .replace("return after + 1", "return after"))
+        inputs = [(a, 2, b), (10, 3, 5), (20, 1, 0), (5, 4, 3),
+                  (a, 1, a), (7, 5, 11), (30, 2, 7), (3, 9, 4),
+                  (1, 1, 0), (50, 2, 10)]
+        return (name, correct, buggy, inputs,
+                "operand_swap+compare_direction+insert_plus1")
+    if family == "range_accumulator_boundary":
+        name = f"sum_gate_{suffix}{a}"
+        correct = (f"def {name}(n, start):\n"
+                   f"    total = start\n"
+                   f"    for i in range(1, n + 1):\n"
+                   f"        total += i * {b}\n"
+                   f"    if total >= {a}:\n"
+                   f"        return total\n"
+                   f"    return start\n")
+        buggy = (correct.replace("range(1, n + 1)", "range(1, n)")
+                        .replace("total += i", "total -= i")
+                        .replace(f"if total >= {a}:", f"if total > {a}:"))
+        inputs = [(0, a), (1, 0), (3, 5), (5, b), (a % 7 + 2, 10),
+                  (4, 100), (2, a - 2 * b), (6, 0)]
+        return (name, correct, buggy, inputs,
+                "insert_plus1+aug_assign_swap+compare_flip")
+    if family == "minmax_boundary_bool":
+        name = f"capped_ok_{suffix}{a}"
+        cap = a + 60
+        correct = (f"def {name}(score, bonus, penalty):\n"
+                   f"    total = score + bonus - penalty\n"
+                   f"    boosted = max(total, {b + 10})\n"
+                   f"    capped = min(boosted, {cap})\n"
+                   f"    ok = capped >= {cap - b} and bonus > 0\n"
+                   f"    if ok:\n"
+                   f"        return capped + bonus\n"
+                   f"    return capped - penalty\n")
+        buggy = (correct.replace("capped = min(boosted,",
+                                 "capped = max(boosted,")
+                        .replace(f"capped >= {cap - b}",
+                                 f"capped > {cap - b}")
+                        .replace("and bonus > 0", "or bonus > 0"))
+        inputs = [(cap + 10, 5, 3), (cap - 10, 5, 3), (0, 0, 0),
+                  (1, 1, 9), (cap - b, 2, 2), (cap - b, 0, 2),
+                  (cap + 30, 1, 20), (2, 3, 50), (cap - 2, 20, 1),
+                  (0, 20, 30)]
+        return (name, correct, buggy, inputs,
+                "minmax_swap+compare_flip+bool_swap")
+    if family == "operand_minmax_return":
+        name = f"due_cap_{suffix}{a}"
+        cap = a + 80
+        correct = (f"def {name}(price, qty, discount):\n"
+                   f"    subtotal = price * qty\n"
+                   f"    tax = subtotal // {b}\n"
+                   f"    gross = subtotal + tax\n"
+                   f"    saving = discount + qty\n"
+                   f"    after = gross - saving\n"
+                   f"    capped = min(after, {cap})\n"
+                   f"    return capped + 1\n")
+        buggy = (correct.replace("after = gross - saving",
+                                 "after = saving - gross")
+                        .replace("capped = min(after,",
+                                 "capped = max(after,")
+                        .replace("return capped + 1", "return capped"))
+        inputs = [(a, 2, b), (10, 3, 5), (20, 1, 0), (5, 4, 3),
+                  (a, 1, a), (7, 5, 11), (30, 2, 7), (3, 9, 4),
+                  (60, 3, 5), (1, 1, 0)]
+        return (name, correct, buggy, inputs,
+                "operand_swap+minmax_swap+insert_plus1")
+    return None
+
+
+def generate_triple(split: str, count: int, seed: int) -> list[Task]:
+    rng = random.Random(seed)
+    families = ["operand_direction_return", "range_accumulator_boundary",
+                "minmax_boundary_bool", "operand_minmax_return"]
+    tasks: list[Task] = []
+    seen: set[str] = set()
+    attempts = 0
+    while len(tasks) < count and attempts < count * 50:
+        attempts += 1
+        family = families[len(tasks) % len(families)]
+        made = _make_triple(rng, family, split)
+        if made is None:
+            continue
+        name, correct_code, buggy_code, inputs, bug_kind = made
+        if name in seen or buggy_code == correct_code:
+            continue
+        seen.add(name)
+        checks = _checks(name, correct_code, inputs)
+        from .agent import run_checks
+        if run_checks(buggy_code, checks):
+            continue
+        tasks.append(Task(name, buggy_code, checks, bug_kind))
+    return tasks

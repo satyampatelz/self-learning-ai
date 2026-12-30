@@ -629,6 +629,7 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
     pairs = build_pairs(exclude_codes=set())
     beamed_codes = {cand.code for cand, _ in pairs}
     next_pair = 0
+    pair_evaluated: list[tuple[int, Candidate, Candidate]] = []
 
     def try_pairs(limit: int) -> Attempt | None:
         nonlocal next_pair
@@ -640,8 +641,10 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
             tried.append(cand2.kind)
             tried_cands.append(cand2)
             seen.add(cand2.code)
-            if score(cand2.code) == total:
+            passed = score(cand2.code)
+            if passed == total:
                 return finish(cand2.code, [cand, cand2])
+            pair_evaluated.append((passed, cand, cand2))
         return None
 
     # Stage B: beam expansions (all remaining budget if no singles left).
@@ -700,10 +703,41 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
         min_partial=total - 1 if total >= 3 else None)
     if new_pairs:
         pairs[next_pair:next_pair] = new_pairs
-    result = try_pairs(budget)
+    # Round 11 depth-3: with a triple budget, pairs may not eat the
+    # whole budget -- the third fix needs its own tranche.
+    pair_cap = budget * 2 // 3 if budget >= 90 else budget
+    result = try_pairs(pair_cap)
     if result:
         return result
     # Stage E: any singles the reserve held back, then leftover pairs.
+    result = try_singles(pair_cap)
+    if result:
+        return result
+    result = try_pairs(pair_cap)
+    if result:
+        return result
+    if budget >= 90 and pair_evaluated:
+        # Stage F: expand the best pair results with a third fix,
+        # round-robin so one wrong pair cannot eat the tranche.
+        beam_pairs = sorted(pair_evaluated, key=lambda e: -e[0])[:8]
+        expansions = [order_candidates(candidates(c2.code),
+                                       features_of(c2.code), policy)
+                      for _passed, _c1, c2 in beam_pairs]
+        for pos in range(max((len(e) for e in expansions), default=0)):
+            for (_passed, cand, cand2), cand_list in zip(beam_pairs,
+                                                         expansions):
+                if len(tried) >= budget:
+                    return failure()
+                if pos >= len(cand_list):
+                    continue
+                cand3 = cand_list[pos]
+                if cand3.code in seen:
+                    continue
+                tried.append(cand3.kind)
+                tried_cands.append(cand3)
+                seen.add(cand3.code)
+                if score(cand3.code) == total:
+                    return finish(cand3.code, [cand, cand2, cand3])
     result = try_singles(budget)
     if result:
         return result
@@ -711,10 +745,90 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
     return result or failure()
 
 
+def _search_depth3(code: str, policy: dict, budget: int, score,
+                   total: int) -> Attempt:
+    """Round 11: proper beam search to depth 3 for triple budgets.
+    The staged depth-2 schedule only ever expanded pairs built from
+    the first slice of singles, so a correct first fix ranked below
+    that slice could never reach a third fix (measured: 3 of 4 triple
+    families unsolved at budget 600). Here each level keeps a beam of
+    the best partial results, with per-kind diversity so one fix kind
+    cannot crowd out the rest."""
+    if score(code) == total:
+        return Attempt(True, code, [], None, [])
+    tried: list[str] = []
+    tried_cands: list[Candidate] = []
+    seen = {code}
+
+    def finish(fixed_code, winning):
+        kinds = [c.kind for c in winning]
+        winning_ids = {id(c) for c in winning}
+        return Attempt(True, fixed_code, tried, "+".join(kinds), kinds,
+                       [c.features for c in winning],
+                       [(c.kind, c.features) for c in tried_cands
+                        if id(c) not in winning_ids])
+
+    def expand(level, limit):
+        """level: list of (passed, winning-so-far, code). Evaluate
+        next-fix expansions round-robin until limit; return
+        (result_or_None, evaluated_next_level)."""
+        expansions = [order_candidates(candidates(item_code),
+                                       features_of(item_code), policy)
+                      for _passed, _winning, item_code in level]
+        evaluated = []
+        for pos in range(max((len(e) for e in expansions), default=0)):
+            for (_passed, winning, _item_code), cand_list in zip(
+                    level, expansions):
+                if len(tried) >= limit:
+                    return None, evaluated
+                if pos >= len(cand_list):
+                    continue
+                cand = cand_list[pos]
+                if cand.code in seen:
+                    continue
+                tried.append(cand.kind)
+                tried_cands.append(cand)
+                seen.add(cand.code)
+                passed = score(cand.code)
+                if passed == total:
+                    return finish(cand.code, winning + [cand]), evaluated
+                evaluated.append((passed, winning + [cand], cand.code))
+        return None, evaluated
+
+    def beam(evaluated, width=12):
+        picked, per_kind = [], {}
+        for item in sorted(evaluated, key=lambda e: -e[0]):
+            kind = item[1][-1].kind
+            if per_kind.get(kind, 0) >= 4:
+                continue
+            per_kind[kind] = per_kind.get(kind, 0) + 1
+            picked.append(item)
+            if len(picked) >= width:
+                break
+        return picked
+
+    result, level1 = expand([(0, [], code)], max(20, budget // 5))
+    if result:
+        return result
+    result, level2 = expand(beam(level1), budget * 11 // 20)
+    if result:
+        return result
+    result, _level3 = expand(beam(level2), budget)
+    if result:
+        return result
+    return Attempt(False, None, tried, None, [], [],
+                   [(c.kind, c.features) for c in tried_cands])
+
+
 def attempt(code: str, checks: list[tuple[str, object]], policy: dict,
             budget: int) -> Attempt:
     """Try at most `budget` repairs, best-guess first according to policy.
-    With a budget above 6 this also searches two-fix combinations."""
+    Budget above 6 searches two-fix combinations; budget 90+ searches
+    three-fix combinations with a depth-3 beam (round 11)."""
+    if budget >= 90:
+        return _search_depth3(code, policy, budget,
+                              lambda c: partial_passed(c, checks),
+                              len(checks))
     return _search(code, policy, budget,
                    lambda c: partial_passed(c, checks), len(checks))
 
@@ -821,7 +935,7 @@ class Policy:
         # many times; counting every try would swamp the reward).
         for kind in sorted(set(att.tried) - set(att.winning_kinds)):
             for feat in feats:
-                self._update(feat, kind, -0.15 * scale)
+self._update(feat, kind, -0.15 * scale)
         for kind in att.winning_kinds:
             for feat in feats:
                 self._update(feat, kind, 1.0 * scale)
