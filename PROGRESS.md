@@ -150,3 +150,14 @@ must pass before any push, no padding commits.
       80/80 (tries 51.2 -> 23.3), cross-seed 400/400, tests 35/35.
       Honest cost: hard 90/90 -> 89/90 held-out (446/450 cross-seed),
       insertion tries 1.5 -> 4.25.
+
+- [x] Round 11 (30 Dec 2026, 1.5h order): depth-3 beam search
+  (budget 90+, beam 12/level, per-kind diversity) + 4 triple families.
+  Triple held-out fresh 20/80 -> gen13 80/80 (85.8 tries, budget 150),
+  cross-seed 400/400 (fresh 100/400). Easy 120, hard 89/90 (NOT
+  recovered), expert 90, insertion 80, combo 80, cleaning 128.
+  Training kept gen 13 (gate rollback). REGRESSION found: fresh-policy
+  training broken — 7 blocks crush expert validation 45->15, gate
+  rolls back all; penalty/reward/order experiments did not fix it,
+  reverted. Test now asserts gate protection, documented. Next round:
+  fix fresh-training interference.

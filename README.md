@@ -324,3 +324,36 @@ Honest limits, in one place:
 - New families can hurt before they help: the generation-8 policy
   scored 0/90 on the expert families until the weight cap, check
   strength, and active-learning stratification were fixed (round 7).
+
+## Round 11 — three bugs at once, depth-3 search (30 Dec 2026)
+
+Depth-2 beam search could never fix three bugs at once, at any budget.
+Round 11 adds a proper depth-3 beam (budget 90+): each level keeps the
+12 best partial results with per-kind diversity, then expands. Four
+triple families: operand+direction+return-insertion,
+range+accumulator+boundary, min/max+boundary+bool,
+operand+min/max+return-insertion.
+
+| Set (held-out, unseen) | Fresh agent | Trained (gen 13) |
+|---|---|---|
+| Easy (120) | 101 | **120** |
+| Hard two-bug (90) | 74 | **89** |
+| Expert (90) | 90 | **90** (2.3 tries) |
+| Insertion (80) | 40 | **80** |
+| Combo two-bug (80) | 18 | **80** |
+| Triple three-bug (80) | 20 | **80** (85.8 tries, budget 150) |
+| Cleaning (128) | 64 | **128** |
+
+Cross-seed (5 seeds): easy 600/600, hard 446/450, expert 450/450,
+insertion 400/400, combo 400/400, **triple 400/400** (fresh 100/400),
+cleaning 640/640. The generation-13 policy already generalised to
+triple bugs once depth-3 search existed; training kept generation 13
+(gate rollback — no validation gain left).
+
+Honest costs, measured: hard stays **89/90** (not recovered this
+round). And a real regression found by the test suite: training from a
+**fresh** policy now fails — seven family blocks in sequence crush the
+expert family (validation 45 → 15), so the per-set gate floor rolls
+back every generation. The shipped policy (trained incrementally over
+rounds) is unaffected, but fresh training is broken until the
+interference is fixed. That is the next round's target.
