@@ -935,7 +935,7 @@ class Policy:
         # many times; counting every try would swamp the reward).
         for kind in sorted(set(att.tried) - set(att.winning_kinds)):
             for feat in feats:
-self._update(feat, kind, -0.15 * scale)
+                self._update(feat, kind, -0.15 * scale)
         for kind in att.winning_kinds:
             for feat in feats:
                 self._update(feat, kind, 1.0 * scale)
