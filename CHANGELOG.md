@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## Round 12 — 31 Dec 2026
+- Anti-flooding cap in candidate ordering fixes fresh-policy
+  training (generation 3, 525/540 held-out). Cost: shipped policy
+  expert 90 -> 82 under the cap.
 - Fixed an indentation error in `Policy.learn_from` that broke imports
   after the round 11 push.
 - `status` command now reports combo and triple held-out sets too.
