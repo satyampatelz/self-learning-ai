@@ -489,8 +489,25 @@ def order_candidates(cands, features, policy: dict) -> list[Candidate]:
     Unseen kinds score 0, so a fresh agent tries repairs in a fixed,
     dumb order."""
     feats = _as_features(features)
-    return sorted(cands, key=lambda c: (-candidate_score(c, feats, policy),
-                                        c.node_index, c.kind))
+    ranked = sorted(cands, key=lambda c: (-candidate_score(c, feats, policy),
+                                          c.node_index, c.kind))
+    # Anti-flooding cap (round 12): one saturated kind (var_swap after
+    # easy+hard training scored ~33 from summed feature weights) filled
+    # the first 100+ positions, so expert fixes ranked ~146th and a
+    # fresh policy could never learn them -- expert validation fell
+    # 45 -> 0 and the gate rolled back every generation. At most 3
+    # candidates of one kind in the first 24 positions; the rest keep
+    # ranked order after. Measured: fresh training now reaches
+    # generation 3 (525/540 held-out); generation 13 moves
+    # 539 -> 531 before retraining (expert 90 -> 82).
+    head, tail, counts = [], [], {}
+    for cand in ranked:
+        if len(head) < 24 and counts.get(cand.kind, 0) < 3:
+            head.append(cand)
+            counts[cand.kind] = counts.get(cand.kind, 0) + 1
+        else:
+            tail.append(cand)
+    return head + tail
 
 
 SAFE_BUILTINS = {"range": range, "len": len, "sum": sum, "min": min,
