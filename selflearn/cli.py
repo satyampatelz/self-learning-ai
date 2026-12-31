@@ -12,11 +12,13 @@ from .agent import (Attempt, Policy, attempt_with_assert_file, features_of,
 from .cleaning import (apply_pipeline, attempt_clean, benchmark_cleaning,
                        evaluate_clean, features_of_examples,
                        generate_clean, train_cleaning)
-from .learner import EXPERT_BUDGET, HARD_BUDGET, INSERTION_BUDGET, benchmark, evaluate, train
+from .learner import (COMBO_BUDGET, EXPERT_BUDGET, HARD_BUDGET,
+                      INSERTION_BUDGET, TRIPLE_BUDGET, benchmark,
+                      evaluate, train)
 from .robustness import (DEFAULT_MIN_CONFIDENCE, abstention_experiment,
                          cross_seed_benchmark, failure_analysis)
-from .tasks import (generate, generate_expert, generate_hard,
-                    generate_insertion)
+from .tasks import (generate, generate_combo, generate_expert,
+                    generate_hard, generate_insertion, generate_triple)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -170,6 +172,14 @@ def main(argv: list[str] | None = None) -> int:
         print("Held-out (insertion, budget 20):",
               json.dumps(evaluate(insertion, policy.scores,
                                   budget=INSERTION_BUDGET)))
+        combo = generate_combo("heldout", 80, seed=6007)
+        print("Held-out (combo, budget 60):",
+              json.dumps(evaluate(combo, policy.scores,
+                                  budget=COMBO_BUDGET)))
+        triple = generate_triple("heldout", 80, seed=7007)
+        print("Held-out (triple, budget 150):",
+              json.dumps(evaluate(triple, policy.scores,
+                                  budget=TRIPLE_BUDGET)))
         cleaning = Policy("cleaning_policy.json")
         print(f"Cleaning generation: {cleaning.generation}")
         print("Held-out cleaning (budget 30):", json.dumps(evaluate_clean(
