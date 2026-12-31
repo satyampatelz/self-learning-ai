@@ -161,3 +161,11 @@ must pass before any push, no padding commits.
   rolls back all; penalty/reward/order experiments did not fix it,
   reverted. Test now asserts gate protection, documented. Next round:
   fix fresh-training interference.
+
+- [x] Round 12 (31 Dec 2026, 10-15 contributions order): fixed
+  indentation error pushed in round 11; status reports combo+triple;
+  three-bug example; CHANGELOG; CONTRIBUTING; anti-flooding cap in
+  order_candidates (max 3/kind in first 24) fixes fresh training
+  (gen 3, 525/540; expert validation no longer 45->0). Cost: gen13
+  expert 90->82 under cap, retrain gate-blocked. Learning test
+  restored to assert improvement, passes.

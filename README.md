@@ -357,3 +357,30 @@ expert family (validation 45 → 15), so the per-set gate floor rolls
 back every generation. The shipped policy (trained incrementally over
 rounds) is unaffected, but fresh training is broken until the
 interference is fixed. That is the next round's target.
+
+## Round 12 — fresh training fixed (31 Dec 2026)
+
+Round 11's regression is fixed. Root cause, measured: after easy+hard
+training, one saturated fix kind (`var_swap`, score ~33 from summed
+feature weights) filled the first 100+ candidate positions, so expert
+fixes ranked ~146th and could never be learned — expert validation
+fell 45 → 0 and the gate rolled back every generation.
+
+Fix: an anti-flooding cap in candidate ordering — at most 3
+candidates of one kind in the first 24 positions.
+
+| Set (held-out) | Fresh | Trained (gen 13) |
+|---|---|---|
+| Easy (120) | 101 | **120** |
+| Hard (90) | 76 | **89** |
+| Expert (90) | 82 | **82** |
+| Insertion (80) | 60 | **80** |
+| Combo (80) | 38 | **80** |
+| Triple (80) | 40 | **80** |
+
+Fresh training now works end to end: generation 3, **525/540**
+held-out. Honest cost: the shipped generation-13 policy, trained
+under the old ordering, drops expert 90 → 82 under the cap
+(539 → 531 total) and retraining it is gate-blocked (hard validation
+regresses). The cap is still the right trade: a system that cannot
+train from scratch is broken in a way 8 expert tasks are not.
