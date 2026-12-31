@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
-*.fixed.py
+.venv/
+venv/
+*.egg-info/
+.DS_Store
