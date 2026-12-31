@@ -19,16 +19,16 @@
     "budget": 40,
     "fresh_agent": {
       "tasks": 90,
-      "solved": 74,
-      "success_rate": 0.8222,
-      "avg_tries": 18.51,
+      "solved": 76,
+      "success_rate": 0.8444,
+      "avg_tries": 18.74,
       "budget": 40
     },
     "trained_agent": {
       "tasks": 90,
       "solved": 89,
       "success_rate": 0.9889,
-      "avg_tries": 9.76,
+      "avg_tries": 10.38,
       "budget": 40
     }
   },
@@ -37,16 +37,16 @@
     "budget": 20,
     "fresh_agent": {
       "tasks": 90,
-      "solved": 90,
-      "success_rate": 1.0,
-      "avg_tries": 8.21,
+      "solved": 82,
+      "success_rate": 0.9111,
+      "avg_tries": 7.88,
       "budget": 20
     },
     "trained_agent": {
       "tasks": 90,
-      "solved": 90,
-      "success_rate": 1.0,
-      "avg_tries": 2.34,
+      "solved": 82,
+      "success_rate": 0.9111,
+      "avg_tries": 3.77,
       "budget": 20
     }
   },
@@ -55,16 +55,16 @@
     "budget": 20,
     "fresh_agent": {
       "tasks": 80,
-      "solved": 40,
-      "success_rate": 0.5,
-      "avg_tries": 16.0,
+      "solved": 60,
+      "success_rate": 0.75,
+      "avg_tries": 14.25,
       "budget": 20
     },
     "trained_agent": {
       "tasks": 80,
       "solved": 80,
       "success_rate": 1.0,
-      "avg_tries": 4.25,
+      "avg_tries": 2.5,
       "budget": 20
     }
   },
@@ -73,16 +73,16 @@
     "budget": 60,
     "fresh_agent": {
       "tasks": 80,
-      "solved": 18,
-      "success_rate": 0.225,
-      "avg_tries": 51.23,
+      "solved": 38,
+      "success_rate": 0.475,
+      "avg_tries": 49.98,
       "budget": 60
     },
     "trained_agent": {
       "tasks": 80,
       "solved": 80,
       "success_rate": 1.0,
-      "avg_tries": 23.3,
+      "avg_tries": 22.8,
       "budget": 60
     }
   },
@@ -91,16 +91,16 @@
     "budget": 150,
     "fresh_agent": {
       "tasks": 80,
-      "solved": 20,
-      "success_rate": 0.25,
-      "avg_tries": 132.75,
+      "solved": 40,
+      "success_rate": 0.5,
+      "avg_tries": 127.26,
       "budget": 150
     },
     "trained_agent": {
       "tasks": 80,
       "solved": 80,
       "success_rate": 1.0,
-      "avg_tries": 85.81,
+      "avg_tries": 84.76,
       "budget": 150
     }
   },
