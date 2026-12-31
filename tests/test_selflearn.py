@@ -44,15 +44,13 @@ class TestSelfLearn(unittest.TestCase):
             trained = (evaluate(heldout, policy.scores)["solved"]
                        + evaluate(hard, policy.scores,
                                   budget=40)["solved"])
-            # Round 11 known issue: from a FRESH policy, seven family
-            # blocks in sequence crush the expert family (validation
-            # 45 -> 15), so the per-set gate floor rolls back every
-            # generation and fresh training makes no progress. The
-            # shipped generation-13 policy (trained incrementally
-            # round by round) is unaffected. Until the fresh-training
-            # interference is fixed, this test asserts the gate at
-            # least protects the fresh score -- never worse.
-            self.assertGreaterEqual(trained, fresh)
+            # Round 12: fresh training was broken in round 11 (one
+            # saturated fix kind flooded the candidate ranking, expert
+            # validation 45 -> 0, gate rolled back everything). The
+            # anti-flooding cap in order_candidates fixed it: fresh
+            # training reaches generation 3, 525/540 held-out.
+            self.assertGreater(trained, fresh)
+            self.assertGreaterEqual(policy.generation, 1)
 
     def test_two_bug_repair_needs_beam_search(self):
         # Arithmetic bug (// instead of *) AND boundary bug (> instead
