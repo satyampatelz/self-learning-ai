@@ -64,3 +64,15 @@ See `cleaning_examples.txt` for the same demo as a text file.
 If your asserts do not pin down one fix (several different fixes pass
 them), `fix` refuses to write a file and lists the alternatives.
 Add more asserts, or override with `--allow-ambiguous`.
+
+## 5. Three bugs at once (round 11 depth-3 search)
+
+```bash
+python3 -m selflearn.cli fix examples/buggy_netfee.py --tests examples/test_netfee.py --budget 150
+```
+
+`net_fee` has three bugs together: subtraction the wrong way round
+(`saving - gross`), the comparison pointing the wrong way
+(`after > 40`), and a missing `+ 1` on the return. No one or two
+fixes pass the asserts; the depth-3 beam search (budget 90+) finds
+all three.
