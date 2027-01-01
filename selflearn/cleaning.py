@@ -169,6 +169,10 @@ _TERMINAL_OPS = {"date_dmy_to_iso", "percent_to_fraction",
 
 def apply_pipeline(pipeline: tuple[str, ...], value: str) -> str:
     for op in pipeline:
+        if op not in OPS:
+            raise ValueError(
+                f"unknown cleaning operation {op!r}; "
+                f"known operations: {', '.join(OPS)}")
         value = OPS[op](value)
     return value
 
@@ -464,6 +468,11 @@ def attempt_clean(examples, hidden, policy_scores: dict,
     given (benchmark/training labels), success also requires matching
     them; a pipeline that fits examples but not hidden values is a
     false rule and the search does NOT continue using hidden labels."""
+    if not examples:
+        # No examples means no rule was learned. Without this guard the
+        # first pipeline "fits" vacuously and success is claimed for
+        # a rule nobody demonstrated.
+        return CleanAttempt(False, None, [])
     tried: list[tuple[str, ...]] = []
     for pipeline in ranked_pipelines(examples, policy_scores):
         if len(tried) >= budget:
