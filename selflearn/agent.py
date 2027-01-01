@@ -77,7 +77,10 @@ class Attempt:
 def context_of(code: str) -> str:
     """Coarse situation signature. Deliberately does NOT include the bug
     label, so the agent cannot cheat by reading the answer."""
-    tree = ast.parse(code)
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return "unknown"   # unparseable code has no situation signature
     has_loop = any(isinstance(n, (ast.For, ast.While)) for n in ast.walk(tree))
     has_bool = any(isinstance(n, ast.BoolOp) for n in ast.walk(tree))
     has_compare = any(isinstance(n, ast.Compare) for n in ast.walk(tree))
@@ -114,7 +117,12 @@ def features_of(code: str) -> tuple[str, ...]:
     ("ctx:...") so old policy files migrate without losing what they
     learned. No feature reveals the bug label.
     """
-    tree = ast.parse(code)
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        # A file that does not parse cannot be repaired by mutating its
+        # AST; say so with a feature instead of crashing the caller.
+        return ("bias", "ctx:unknown", "unparseable")
     nodes = list(ast.walk(tree))
     feats = ["bias", f"ctx:{context_of(code)}"]
     has_loop = any(isinstance(n, (ast.For, ast.While)) for n in nodes)
@@ -190,8 +198,12 @@ def _ancestors(node: ast.AST, parents: dict[int, ast.AST]):
 def candidates(code: str) -> tuple[Candidate, ...]:
     """Every single-change repair the agent knows how to try.
     Cached: the same program is re-examined by fresh/trained agents and
-    by validation before/after each generation."""
-    tree = ast.parse(code)
+    by validation before/after each generation. Unparseable code has no
+    candidates: every repair here is an AST mutation."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return ()
     nodes = list(ast.walk(tree))
     names = _local_names(tree)
     out: list[Candidate] = []
