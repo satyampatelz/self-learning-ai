@@ -9,6 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from selflearn.agent import attempt, candidates, context_of, features_of
 from selflearn.cleaning import apply_pipeline, attempt_clean
+from selflearn.learner import evaluate, select_active, uncertainty
+from selflearn.tasks import generate
 
 
 class TestUnparseableCode(unittest.TestCase):
@@ -44,6 +46,33 @@ class TestCleaningGuards(unittest.TestCase):
         att = attempt_clean([(" a ", "a")], [], {}, budget=0)
         self.assertFalse(att.success)
         self.assertEqual(att.tried, [])
+
+
+class TestLearnerEdges(unittest.TestCase):
+    def test_evaluate_no_tasks_is_zero_not_a_crash(self):
+        result = evaluate([], {})
+        self.assertEqual(result["tasks"], 0)
+        self.assertEqual(result["solved"], 0)
+        self.assertEqual(result["success_rate"], 0.0)
+
+    def test_select_active_clamps_negative_count(self):
+        pool = generate("train", 10, seed=1)
+        selected, stats = select_active(pool, -3, {})
+        self.assertEqual(selected, [])
+        self.assertEqual(stats["active_picked"], 0)
+
+    def test_select_active_more_than_pool_takes_all(self):
+        pool = generate("train", 10, seed=1)
+        selected, stats = select_active(pool, 99, {})
+        self.assertEqual(len(selected), len(pool))
+        self.assertEqual(stats["selected"], len(pool))
+
+    def test_uncertainty_drops_when_policy_has_a_favourite(self):
+        code = ("def f(price, qty):\n    total = price * qty\n"
+                "    return total\n")
+        fresh = uncertainty(code, {})
+        weighted = uncertainty(code, {"bias": {"var_swap": 3.0}})
+        self.assertLess(weighted, fresh)
 
 
 if __name__ == "__main__":

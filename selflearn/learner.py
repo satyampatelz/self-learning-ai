@@ -79,6 +79,8 @@ def select_active(pool: list[Task], count: int,
     practice tasks the agent is least sure about, keep a diverse
     remainder (evenly spaced through the rest) so easy families are
     not forgotten. Deterministic for a given policy."""
+    count = max(0, count)   # a negative count selected nothing but
+    # reported active_picked=-1 in the stats; clamp it to honest zero
     ranked = sorted(pool, key=lambda t: (-uncertainty(t.buggy_code,
                                                       policy_scores),
                                          t.buggy_code))
