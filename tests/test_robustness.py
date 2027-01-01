@@ -6,7 +6,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from selflearn.agent import attempt, candidates, features_of
 from selflearn.robustness import (assess_fix, cross_seed_benchmark,
-                                  failure_analysis, selective_prediction)
+                                  failure_analysis, passing_single_fixes,
+                                  selective_prediction)
 
 
 class TestRobustness(unittest.TestCase):
@@ -137,6 +138,31 @@ class TestRobustness(unittest.TestCase):
                                 thresholds["1.0"]["coverage"])
         for row in thresholds.values():
             self.assertLessEqual(row["wrong"], row["coverage"])
+
+
+class TestAssessmentEdges(unittest.TestCase):
+    def test_already_correct_code_is_solved_with_full_confidence(self):
+        result = assess_fix("def f(x):\n    return x + 1\n",
+                            [("f(1)", 2), ("f(5)", 6)], {}, budget=6)
+        self.assertEqual(result.status, "solved")
+        self.assertEqual(result.confidence, 1.0)
+        self.assertEqual(result.alternatives, [])
+
+    def test_unparseable_code_is_failed_not_a_crash(self):
+        result = assess_fix("def f(:\n", [("f()", 1)], {}, budget=6)
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.confidence, 0.0)
+
+    def test_passing_single_fixes_can_exclude_the_winner(self):
+        buggy = "def is_adult(age):\n    return age > 18\n"
+        checks = [("is_adult(17)", False), ("is_adult(18)", True),
+                  ("is_adult(30)", True)]
+        passing = passing_single_fixes(buggy, checks, {})
+        self.assertTrue(passing)
+        rest = passing_single_fixes(buggy, checks, {},
+                                    exclude_code=passing[0].code)
+        self.assertNotIn(passing[0].code, [c.code for c in rest])
+        self.assertEqual(len(rest), len(passing) - 1)
 
 
 if __name__ == "__main__":
