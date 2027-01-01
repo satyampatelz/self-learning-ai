@@ -203,7 +203,7 @@ python3 -m selflearn.cli clean \
 - `selflearn/robustness.py` — cross-seed benchmark, failure analysis,
   confidence/abstention when checks do not pin down one fix
 - `selflearn/cli.py` — command line
-- `policy.json` — repair brain (generation 10, feature weights)
+- `policy.json` — repair brain (generation 13, feature weights)
 - `cleaning_policy.json` — cleaning brain (generation 3)
 - `archive/` — every kept policy generation, both skills
 - `results/benchmark.json`, `results/cleaning_benchmark.json` — measured
@@ -384,3 +384,29 @@ under the old ordering, drops expert 90 → 82 under the cap
 (539 → 531 total) and retraining it is gate-blocked (hard validation
 regresses). The cap is still the right trade: a system that cannot
 train from scratch is broken in a way 8 expert tasks are not.
+
+## Round 13 — edge-case hardening (1 Jan 2027)
+
+A pass over the inputs a real user can actually hit, each pinned by a
+test (suite: 36 -> 68 tests):
+
+- A file that does not parse no longer crashes the agent:
+  `context_of`/`features_of` report it as unparseable, it has no
+  repair candidates (every repair is an AST mutation), and `attempt`
+  reports failure cleanly.
+- Cleaning with no examples no longer claims a learned rule (the
+  first pipeline used to "fit" zero examples vacuously), and an
+  unknown cleaning operation raises a `ValueError` naming it.
+- `Policy.save` replaces `policy.json` atomically and creates its
+  parent directory, so a crash mid-write cannot corrupt the learned
+  brain. Legacy policy migration and weight clamping are now tested.
+- `fix` with a missing file or tests path prints which path is
+  missing and exits 2 instead of a traceback.
+- The round-12 anti-flooding cap had starved the round-6 second
+  beam: a flooded kind's correct half-fix could sit at rank 29 of 30
+  and never be evaluated within budget. When the whole singles list
+  plus a small second-beam tranche fits the two-bug budget, first-beam
+  pairs are capped so every single is evaluated first. Measured
+  held-out: hard fresh 76 -> 79/90, trained 89 -> 90/90;
+  easy/expert/insertion/combo/triple unchanged. This also fixed the
+  one failing test in the suite at the previous HEAD.

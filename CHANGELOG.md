@@ -1,5 +1,17 @@
 # Changelog
 
+## Round 13 — 1 Jan 2027
+- Edge-case hardening, each pinned by a test (36 -> 68 tests):
+  unparseable code fails cleanly instead of crashing; cleaning with
+  no examples is not a learned rule; unknown cleaning operation
+  raises a named ValueError; policy save is atomic and creates its
+  parent directory; CLI fix reports missing paths with exit 2.
+- Fixed second-beam starvation caused by the round-12 anti-flooding
+  cap (correct half-fix at rank 29 of 30 never evaluated). Hard
+  held-out: fresh 76 -> 79/90, trained 89 -> 90/90; other sets
+  unchanged. Suite green again.
+- README layout now says policy generation 13 (was stale at 10).
+
 ## Round 12 — 31 Dec 2026
 - Anti-flooding cap in candidate ordering fixes fresh-policy
   training (generation 3, 525/540 held-out). Cost: shipped policy
