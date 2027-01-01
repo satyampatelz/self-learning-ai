@@ -1,13 +1,15 @@
 """Edge cases a real user can hit: unparseable files, empty inputs,
 unknown operations. Each test pins behaviour that used to crash or
 silently claim success."""
+import ast
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from selflearn.agent import attempt, candidates, context_of, features_of
+from selflearn.agent import (MUTATION_KINDS, attempt, candidates,
+                             context_of, features_of, order_candidates)
 from selflearn.cleaning import apply_pipeline, attempt_clean
 from selflearn.learner import evaluate, select_active, uncertainty
 from selflearn.tasks import generate
@@ -73,6 +75,43 @@ class TestLearnerEdges(unittest.TestCase):
         fresh = uncertainty(code, {})
         weighted = uncertainty(code, {"bias": {"var_swap": 3.0}})
         self.assertLess(weighted, fresh)
+
+
+class TestCandidateInvariants(unittest.TestCase):
+    CODE = ("def f(price, qty):\n    total = price * qty\n"
+            "    if total > 100:\n        return total - 10\n"
+            "    return total\n")
+
+    def test_every_candidate_parses_and_differs_from_original(self):
+        for cand in candidates(self.CODE):
+            ast.parse(cand.code)   # a repair that does not parse is junk
+            self.assertNotEqual(cand.code.strip(), self.CODE.strip())
+
+    def test_candidate_kinds_are_known_mutation_kinds(self):
+        kinds = {c.kind for c in candidates(self.CODE)}
+        self.assertTrue(kinds <= set(MUTATION_KINDS), kinds)
+
+    def test_candidates_are_deterministic(self):
+        self.assertEqual(candidates(self.CODE), candidates(self.CODE))
+
+    def test_ordering_caps_one_kind_in_the_head(self):
+        # Round 12 anti-flooding: even if one kind is weighted far
+        # above the rest, at most 3 of it may sit in the first 24.
+        # A bigger program: 134 candidates, 104 of them var_swap, so
+        # without the cap the head would be nothing but var_swap.
+        code = ("def bill(price, qty, discount, tax, tip, fee):\n"
+                "    subtotal = price * qty\n"
+                "    after = subtotal - discount\n"
+                "    total = after + tax + tip + fee\n"
+                "    if total > 1000:\n        total = total - 50\n"
+                "    if qty > 10:\n        total = total - 20\n"
+                "    return total\n")
+        scores = {"bias": {"var_swap": 100.0}}
+        ordered = order_candidates(candidates(code),
+                                   features_of(code), scores)
+        head_kinds = [c.kind for c in ordered[:24]]
+        self.assertLessEqual(head_kinds.count("var_swap"), 3)
+        self.assertEqual(len(ordered), len(candidates(code)))
 
 
 if __name__ == "__main__":
