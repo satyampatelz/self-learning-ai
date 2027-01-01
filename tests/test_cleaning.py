@@ -73,5 +73,51 @@ class TestCleaning(unittest.TestCase):
                         entry["validation_before"]["solved"])
 
 
+class TestOperationEdgeCases(unittest.TestCase):
+    """Each operation on the inputs most likely to break it: empty
+    strings, already-clean values, and look-alikes it must not touch."""
+
+    def test_percent_to_fraction(self):
+        self.assertEqual(apply_pipeline(("percent_to_fraction",), "0%"), "0")
+        self.assertEqual(apply_pipeline(("percent_to_fraction",), "100%"), "1")
+        self.assertEqual(apply_pipeline(("percent_to_fraction",), "12.5%"),
+                         "0.125")
+        # Not a percent: left alone rather than mangled.
+        self.assertEqual(apply_pipeline(("percent_to_fraction",), "50"), "50")
+
+    def test_date_conversion(self):
+        self.assertEqual(apply_pipeline(("date_dmy_to_iso",), "1/2/2026"),
+                         "2026-02-01")
+        self.assertEqual(apply_pipeline(("date_dmy_to_iso",), "27/12/2026"),
+                         "2026-12-27")
+        # Already ISO, and garbage: unchanged.
+        self.assertEqual(apply_pipeline(("date_dmy_to_iso",), "2026-12-27"),
+                         "2026-12-27")
+        self.assertEqual(apply_pipeline(("date_dmy_to_iso",), "soon"), "soon")
+
+    def test_leading_zeros_keep_a_single_zero(self):
+        self.assertEqual(apply_pipeline(("strip_leading_zeros",), "0007"), "7")
+        self.assertEqual(apply_pipeline(("strip_leading_zeros",), "000"), "0")
+        self.assertEqual(apply_pipeline(("strip_leading_zeros",), ""), "")
+
+    def test_bool_words_and_unknown_words(self):
+        self.assertEqual(apply_pipeline(("bool_to_true_false",), " Yes "), "true")
+        self.assertEqual(apply_pipeline(("bool_to_true_false",), "n"), "false")
+        self.assertEqual(apply_pipeline(("bool_to_true_false",), "maybe"),
+                         "maybe")
+
+    def test_initials_and_reverse_words_on_empty(self):
+        self.assertEqual(apply_pipeline(("initials",), "ashish kumar"), "A. K.")
+        self.assertEqual(apply_pipeline(("initials",), "   "), "")
+        self.assertEqual(apply_pipeline(("reverse_words",), "kumar ashish"),
+                         "ashish kumar")
+        self.assertEqual(apply_pipeline(("reverse_words",), ""), "")
+
+    def test_last10_digits_shorter_number_unchanged(self):
+        self.assertEqual(apply_pipeline(("last10_digits",), "12345"), "12345")
+        self.assertEqual(apply_pipeline(("last10_digits",), "+91 98765 43210"),
+                         "9876543210")
+
+
 if __name__ == "__main__":
     unittest.main()
