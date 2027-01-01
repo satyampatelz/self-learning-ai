@@ -68,6 +68,10 @@ def main(argv: list[str] | None = None) -> int:
         Path("results/benchmark.json").write_text(json.dumps(result, indent=2) + "\n")
         print(json.dumps(result, indent=2))
     elif args.cmd == "fix":
+        for label, name in (("file", args.file), ("tests", args.tests)):
+            if not Path(name).is_file():
+                print(f"No such {label}: {name}")
+                return 2
         code = Path(args.file).read_text()
         asserts = Path(args.tests).read_text()
         policy = Policy("policy.json")
