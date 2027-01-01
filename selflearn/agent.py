@@ -677,8 +677,21 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
         return None
 
     # Stage B: beam expansions (all remaining budget if no singles left).
+    # Round 13: when every single fix plus a small second-beam tranche
+    # fits inside the budget (two-bug budget, short candidate list),
+    # do not let first-beam pairs eat the tries stage C needs to reach
+    # the tail of the singles list. The round-12 anti-flooding cap
+    # pushes a flooded kind's candidates past position 24, so the
+    # correct half-fix can sit at rank 29 of 30; with the old stage-B
+    # cap it was never even evaluated and the second beam had nothing
+    # to expand (regression test). Longer candidate lists (combo
+    # budget) keep the old split: there the pairs are the mechanism,
+    # because the singles can never all be evaluated anyway.
+    singles_fit = 24 < len(ordered) and len(ordered) + 6 <= budget <= 40
     singles_left = next_single < len(ordered)
-    result = try_pairs(budget // 2 if singles_left else budget)
+    stage_b_cap = (min(budget // 2, len(tried) + 4) if singles_fit
+                   else budget // 2)
+    result = try_pairs(stage_b_cap if singles_left else budget)
     if result:
         return result
     # Stage C: remaining single fixes before the last pair tranche
@@ -702,7 +715,7 @@ def _search(code: str, policy: dict, budget: int, score, total: int) -> Attempt:
     # run -- so the reserve cannot be conditioned on seeing it. It is
     # gated on the two-bug budget instead, where a second beam is the
     # mechanism that solves the family.)
-    reserve = 8 if budget >= 40 else 0
+    reserve = (6 if singles_fit else 8) if budget >= 40 else 0
     result = try_singles(budget - reserve)
     if result:
         return result

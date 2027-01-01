@@ -32,7 +32,9 @@ class TestRobustness(unittest.TestCase):
         # Round 6 regression: wrong variable in the condition plus a
         # flipped boundary. The policy ranks var_swap in assignments
         # and returns far above var_swap in the condition, so the
-        # correct half-fix sits at rank 19 -- below the first beam's
+        # correct half-fix sits at rank 29 of 30 (the round-12
+        # anti-flooding cap pushed the flooded var_swap kind into
+        # the tail) -- below the first beam's
         # 10-single slice, so it never entered that beam. It passes
         # 4/5 checks, so the second beam (built after all singles,
         # near-complete half-fixes only) must pick it up.
