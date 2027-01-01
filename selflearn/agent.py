@@ -993,9 +993,15 @@ class Policy:
                 self._update(feat, kind, -amount * scale)
 
     def save(self) -> None:
-        self.path.write_text(json.dumps(
+        # Create the parent directory and replace atomically: a crash
+        # mid-write must not leave a half-written policy.json that the
+        # next run fails to parse (losing everything learned).
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(self.path.suffix + ".tmp")
+        tmp.write_text(json.dumps(
             {"format": "feature-v2", "generation": self.generation,
              "scores": self.scores, "history": self.history}, indent=2) + "\n")
+        tmp.replace(self.path)
 
     def snapshot(self) -> dict:
         return copy.deepcopy(self.scores)
